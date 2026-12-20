@@ -9,6 +9,8 @@ version; each file says what was changed.
 
 `board/sound.cpp` follows cps2recomp's `machine/cps1_sound.cpp` (the same licence).
 
+The icon, `assets/icon/`, is cps2recomp's (`icon.py` draws it; the same licence), unchanged.
+
 ## recomp-common, and the launcher
 
 `recomp-common/` is cps2recomp's copy of [recomp-common](https://github.com/tmcleroy/recomp-common) (the launcher, the

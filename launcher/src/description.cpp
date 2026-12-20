@@ -4,6 +4,8 @@
 // a player's folder of sets may have it, and how its program is started. The sets are only ever read.
 #include "launcher.h"
 
+#include "../../assets/icon/icon_png.h"
+
 #include "archive.h"
 
 #include <zlib.h>
@@ -166,6 +168,8 @@ launcher::Description describe_game(const GameInfo &game) {
     d.find_beside = [&game](const std::filesystem::path &install) { return candidates_of(game, install / "rom"); };
     d.arguments = [&game](const launcher::Launch &launch) { return arguments_of(game, launch); };
     d.features_name = "Settings";
+    d.icon_png = kIconPng; // (assets/icon, cps2recomp's: the window's, and beside the name in the top bar)
+    d.icon_png_size = kIconPngSize;
     d.layout = launcher::Description::Layout::Tabs; // (tabs along the top, the games as a grid, as cps2recomp's)
     d.display = {{"fullscreen", "Full screen", "The game fills the screen. Off: a window.", false, nullptr}};
     d.controls_heading = "WHILE PLAYING";
