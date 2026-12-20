@@ -128,7 +128,8 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   Seen working on Windows and on the X5000 (Shinobi and Golden Axe, started from it, from MAME's merged zips).
 - The games read `.zip` and `.7z` sets (recomp-common's archive reader), finding each file by its CRC32: all
   sixteen run the same from MAME's merged zips as from folders.
-- Next: every game built for AmigaOS 4 and tried there; Wrestle War's turned picture in the window; the timing
+- Wrestle War (game.cfg's `rotate = 270`) is shown turned, in a portrait window.
+- Next: every game built for AmigaOS 4 and tried there; the timing
   slips (the 68000's cycle counts); sound against MAME.
 
 ## Rules

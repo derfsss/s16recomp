@@ -176,14 +176,18 @@ int main(int argc, char **argv) {
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
     const std::string title = roms.Config("name", set);
-    if (!SDL_CreateWindowAndRenderer(title.c_str(), s16::Video::kWidth * scale, s16::Video::kHeight * scale,
+    // (game.cfg's rotate: a monitor that stood on its side, 90 or 270 degrees clockwise; the window is turned to match)
+    const int rotate = atoi(roms.Config("rotate", "0").c_str());
+    const bool turned = rotate == 90 || rotate == 270;
+    const int shownW = turned ? s16::Video::kHeight : s16::Video::kWidth, shownH = turned ? s16::Video::kWidth : s16::Video::kHeight;
+    if (!SDL_CreateWindowAndRenderer(title.c_str(), shownW * scale, shownH * scale,
                                      SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
         fprintf(stderr, "SDL_CreateWindowAndRenderer: %s\n", SDL_GetError());
         return 1;
     }
-    SDL_SetRenderLogicalPresentation(renderer, s16::Video::kWidth, s16::Video::kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-    SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING,
-                                             s16::Video::kWidth, s16::Video::kHeight);
+    SDL_SetRenderLogicalPresentation(renderer, shownW, shownH, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, shownW, shownH);
+    std::vector<uint32_t> turnedPicture(turned ? shownW * shownH : 0);
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
     const SDL_AudioSpec spec{SDL_AUDIO_S16, 1, static_cast<int>(s16::Sound::kSampleRate)};
@@ -221,7 +225,19 @@ int main(int argc, char **argv) {
         const Uint64 started = SDL_GetTicksNS();
         machine.RunFrame();
         busyNs += SDL_GetTicksNS() - started;
-        SDL_UpdateTexture(texture, nullptr, machine.picture.data(), s16::Video::kWidth * 4);
+        if (turned) {
+            // (the picture turned clockwise by `rotate`: its pixel x, y goes to y, W-1-x for 270 and H-1-y, x for 90)
+            const int w = s16::Video::kWidth, h = s16::Video::kHeight;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    const int tx = rotate == 270 ? y : h - 1 - y, ty = rotate == 270 ? w - 1 - x : x;
+                    turnedPicture[ty * shownW + tx] = machine.picture[y * w + x];
+                }
+            }
+            SDL_UpdateTexture(texture, nullptr, turnedPicture.data(), shownW * 4);
+        } else {
+            SDL_UpdateTexture(texture, nullptr, machine.picture.data(), s16::Video::kWidth * 4);
+        }
         SDL_RenderClear(renderer);
         SDL_RenderTexture(renderer, texture, nullptr, nullptr);
         SDL_RenderPresent(renderer);
