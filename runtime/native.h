@@ -27,6 +27,19 @@ struct NativeEntry {
 struct NativeRange {
     uint32_t start, end;
 };
+// (s16recomp) Another set of the game whose code is the translated code moved (tools/recomp.py --other-programs): the
+// translated routines it has, each `delta` on from where the translated program has it, and the numbers it has otherwise
+// (K(n), M68K::k)
+struct NativeShift {
+    uint32_t head;
+    int32_t delta;
+};
+struct NativeSet {
+    const char *set;
+    const uint32_t *k;
+    const NativeShift *shifts; // (nullptr: the code is where the translated program has it, with changes: M68K::patched)
+    size_t shiftCount;
+};
 struct NativeCode {
     const NativeEntry *entries;
     size_t entryCount;
@@ -37,7 +50,13 @@ struct NativeCode {
     // Set by the build without translated code only (runtime/no_blocks.cpp): words a release's check looks for in a
     // program (tools/release/check_archive.sh), to tell that build from a release's
     const char *none = nullptr;
+    // (s16recomp) the translated program's own numbers (K(n)), and the other sets'; nullptr and 0 for none
+    const uint32_t *k = nullptr;
+    const NativeSet *sets = nullptr;
+    size_t setCount = 0;
 };
+// (s16recomp) The set to be played: its numbers, and the translated code where that set has it (before the first Run)
+void UseSet(M68K &c, const char *set);
 // The game's translated code (generated; an empty set when there is none)
 extern const NativeCode kNativeCode;
 bool HasNativeCode();
@@ -182,6 +201,17 @@ namespace native {
 } // namespace cps2recomp
 
 // --- how a routine's control flow is written ---
+
+// (s16recomp) A number another set of the game has otherwise: the played set's (M68K::k)
+#define K(n) (c.k[n])
+// Where a routine starts: by the block the PC is at, as the translated program has it (a set with the code moved: that
+// set's block there, if it is in this routine; else the routine is left for the run loop to find the block)
+#define ENTRY(c) ((c).moved ? (c).ToMain((c).pc) : (c).pc)
+#define NOT_HERE(head)                                                                                                 \
+    if (c.moved) {                                                                                                     \
+        return;                                                                                                        \
+    }                                                                                                                  \
+    cps2recomp::native::NotHere(c, head);
 
 // The start of a block: time is checked here, and nowhere else
 #define BLOCK(label, address)                                                                                          \

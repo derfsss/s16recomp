@@ -3,6 +3,7 @@
 #include "machine.h"
 
 #include "../cpu/state.h"
+#include "../runtime/native.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,8 @@ Machine::Machine(const Roms &roms, RomBoard board)
     // (another set of the game than the one translated, game.cfg's other_set: the translated code leaves the instructions
     // that set has changed to the interpreter, tools/recomp.py --other-programs)
     cpu.patched = !roms.played.empty() && roms.played != roms.set;
+    // (and its numbers: where its code is the translated code moved, which of the translated routines it has, and where)
+    UseSet(cpu, roms.played.empty() ? roms.set.c_str() : roms.played.c_str());
     // the sprite banks: the 171-5358 boards' (MAME's alternate_banklist), or one for each
     static const uint8_t banks5358[16] = {0, 255, 255, 255, 255, 255, 255, 3, 255, 255, 255, 2, 255, 1, 0, 255};
     for (int i = 0; i < 16; i++) {

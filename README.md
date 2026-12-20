@@ -41,7 +41,15 @@ all there; `--rom-set <set>` asks for one. The launcher shows a Set choice when 
 The translation covers them all: `make translate` reads each other set's program as well (from `rom/<set>/`, which
 needs their files too), and the instructions a set has changed are left to the interpreter while that set plays. A
 set costs only those instructions; the code that loads other sets is about 20 KB, once.
-`python3 tools/othersets.py <mame> <set> <merged set's archive>` finds the sets that qualify and prints their lines.
+
+A set whose program has the code somewhere else (a later revision, say: Altered Beast's Japanese set 3) is played the
+same way. The translator looks for each translated routine in its program: one found whole, the same instructions a
+fixed distance on, is played by the translated code with that set's addresses and numbers, which a table gives (`K(n)`
+in the generated code); the rest is left to the interpreter. `tools/recomp.py` says how much of the code each set has.
+For Juuouki that is 87% of the instructions, and it costs the program about 135 KB, a ninth of a program of its own.
+
+`python3 tools/othersets.py <mame> <set> <merged set's archive>` finds the sets that qualify and prints their lines
+(`--moved` adds the ones with another program).
 
 ### The launcher
 

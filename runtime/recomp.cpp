@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <unordered_map>
 
 namespace cps2recomp {
 
@@ -26,21 +27,52 @@ namespace {
         std::vector<NativeFn> fn;
         std::vector<uint8_t> covered;
         uint32_t limit = 0; // addresses below this are in the tables
-        Tables() {
-            for (size_t n = 0; n < kNativeCode.rangeCount; n++) {
-                limit = std::max(limit, kNativeCode.ranges[n].end);
+        // (s16recomp) for a set whose code is the translated code moved, by address / 2 there: the translated program's
+        // address of the block that starts there (M68K::mainOf)
+        std::vector<uint32_t> mainOf;
+        // The translated program's blocks; or, with `set`'s shifts, those of the routines that set has, where it has them
+        explicit Tables(const NativeSet *set = nullptr) {
+            // (the entries and the ranges are both in the order of their addresses: one entry and one range a block)
+            std::vector<int64_t> delta(kNativeCode.entryCount, 0);
+            if (set && set->shifts) {
+                std::unordered_map<NativeFn, int64_t> by;
+                for (size_t n = 0; n < set->shiftCount; n++) {
+                    for (size_t e = 0; e < kNativeCode.entryCount; e++) {
+                        if (kNativeCode.entries[e].address == set->shifts[n].head) {
+                            by[kNativeCode.entries[e].fn] = set->shifts[n].delta;
+                            break;
+                        }
+                    }
+                }
+                for (size_t e = 0; e < kNativeCode.entryCount; e++) {
+                    const auto it = by.find(kNativeCode.entries[e].fn);
+                    delta[e] = it == by.end() ? -1 : it->second; // (-1: an odd delta, a block the set has not)
+                }
             }
+            auto has = [&](size_t e) { return !(delta[e] & 1); };
             for (size_t n = 0; n < kNativeCode.entryCount; n++) {
-                limit = std::max(limit, kNativeCode.entries[n].address + 2);
+                if (has(n)) {
+                    limit = std::max<uint32_t>(limit, static_cast<uint32_t>(kNativeCode.ranges[n].end + delta[n]));
+                    limit = std::max<uint32_t>(limit, static_cast<uint32_t>(kNativeCode.entries[n].address + delta[n] + 2));
+                }
             }
             fn.assign(limit / 2 + 1, nullptr);
             covered.assign(limit / 2 + 1, 0);
-            for (size_t n = 0; n < kNativeCode.entryCount; n++) {
-                fn[kNativeCode.entries[n].address / 2] = kNativeCode.entries[n].fn;
+            if (set && set->shifts) {
+                mainOf.assign(limit / 2 + 1, M68K::kNotTranslated);
             }
-            for (size_t n = 0; n < kNativeCode.rangeCount; n++) {
-                for (uint32_t at = kNativeCode.ranges[n].start; at < kNativeCode.ranges[n].end; at += 2) {
-                    covered[at / 2] = 1;
+            for (size_t n = 0; n < kNativeCode.entryCount; n++) {
+                if (!has(n)) {
+                    continue;
+                }
+                const uint32_t at = static_cast<uint32_t>(kNativeCode.entries[n].address + delta[n]);
+                fn[at / 2] = kNativeCode.entries[n].fn;
+                if (!mainOf.empty()) {
+                    mainOf[at / 2] = kNativeCode.entries[n].address;
+                }
+                for (uint32_t a = static_cast<uint32_t>(kNativeCode.ranges[n].start + delta[n]);
+                     a < static_cast<uint32_t>(kNativeCode.ranges[n].end + delta[n]); a += 2) {
+                    covered[a / 2] = 1;
                 }
             }
         }
@@ -52,11 +84,43 @@ namespace {
             return pc < limit && !(pc & 1) && covered[pc / 2] && !fn[pc / 2];
         }
     };
+    const Tables *g_tables = nullptr;
     const Tables &GetTables() {
-        static const Tables tables;
-        return tables;
+        if (!g_tables) {
+            g_tables = new Tables();
+        }
+        return *g_tables;
     }
 } // namespace
+
+void UseSet(M68K &c, const char *set) {
+    c.k = kNativeCode.k;
+    c.moved = false;
+    c.mainOf = nullptr;
+    c.mainOfCount = 0;
+    const NativeSet *found = nullptr;
+    for (size_t n = 0; n < kNativeCode.setCount; n++) {
+        if (strcmp(kNativeCode.sets[n].set, set) == 0) {
+            found = &kNativeCode.sets[n];
+        }
+    }
+    delete g_tables;
+    g_tables = new Tables(found);
+    if (found) {
+        c.k = found->k;
+        if (found->shifts) {
+            c.moved = true;
+            c.mainOf = g_tables->mainOf.data();
+            c.mainOfCount = static_cast<uint32_t>(g_tables->mainOf.size());
+            size_t blocks = 0;
+            for (size_t n = 0; n < g_tables->fn.size(); n++) {
+                blocks += g_tables->fn[n] != nullptr;
+            }
+            fprintf(stderr, "%s: the translated code moved: %zu routines, %zu blocks of it; the rest by the interpreter\n", set,
+                    found->shiftCount, blocks);
+        }
+    }
+}
 
 void RunPatched(M68K &c, uint32_t address) {
 #ifdef CPS2RECOMP_CHECK

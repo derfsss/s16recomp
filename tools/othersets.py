@@ -8,9 +8,11 @@
 # - it needs nothing the board does not have: no key (FD1094, MC-8123), no microcontroller, no decryption PROM, unless
 #   the game's set needs the same;
 # - some of its files differ (one with the same files is the game's set by another name);
-# - its program has at least --min per cent of the translated code's bytes where the game's has them
-#   (work/<set>/program.bin and games/<set>/entries.txt, as `make translate` uses them). The rest is left to the
-#   interpreter while it plays (runtime/recomp.cpp's UseProgram).
+# Its program is compared with the translated code (work/<set>/program.bin and games/<set>/entries.txt, as `make
+# translate` uses them). One with at least --min per cent of the translated code's bytes where the game's has them
+# plays it with what differs left to the interpreter. One with less is another program: the translator looks for the
+# translated routines moved in it (tools/recomp.py --other-programs, which says how many it found) and the rest is left to
+# the interpreter. Such a set is printed too, with --moved.
 # The archive must have the other sets' files (MAME's merged set has them all).
 import argparse, os, subprocess, sys, zipfile
 import xml.etree.ElementTree as ET
@@ -48,6 +50,7 @@ def main():
     ap.add_argument('set')
     ap.add_argument('archive')
     ap.add_argument('--min', type=float, default=95.0)
+    ap.add_argument('--moved', action='store_true', help='also print the sets with another program (moved code)')
     args = ap.parse_args()
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     game = args.set
@@ -120,12 +123,13 @@ def main():
             prog = program(m, files, len(ours))
             same = sum(b.end - b.addr for b in blocks.values() if prog[b.addr:b.end] == ours[b.addr:b.end])
             share = 100.0 * same / total
-            if share < args.min:
-                why = 'another program: %.1f%% of the translated code where ours has it' % share
+            if share < args.min and not args.moved:
+                why = 'another program: %.1f%% of the translated code where ours has it (--moved takes it)' % share
         if why:
             print('# %s (%s): not taken, %s' % (name, m.findtext('description'), why))
             continue
-        print('# %s: %.1f%% of the translated code as ours; %d files differ' % (name, share, len(replace)))
+        print('# %s: %.1f%% of the translated code as ours%s; %d files differ'
+              % (name, share, ' (another program: its code is looked for moved)' if share < args.min else '', len(replace)))
         print('other_set = %s | %s | %s' % (name, m.findtext('description'),
                                            ' | '.join('%s %s %s %s' % f for f in replace)))
 
