@@ -40,6 +40,7 @@ struct GameInfo {
     const char *id;   // the set, and its program's name
     const char *name; // as the player reads it
     const char *released;
+    const char *added; // when it went into s16recomp, "YYYY-MM-DD HH:MM" (Date added; "": not known)
     const char *maker;
     const char *rom_name;    // MAME's name of the set
     const char *zip;         // the merged set's archive it is in (its parent's), as MAME keeps them
@@ -258,6 +259,7 @@ const launcher::Collection &launcher::describe_collection() {
         for (const GameInfo &game : kGames) {
             c.games.push_back({game.id, game.name, game.id, "", describe_game(game)});
             c.games.back().released = *game.released ? game.released : nullptr;
+            c.games.back().added = *game.added ? game.added : nullptr;
             c.games.back().hardware = "System 16B";
             c.games.back().orientation = game.orientation;
             c.games.back().genre = *game.genre ? game.genre : nullptr;

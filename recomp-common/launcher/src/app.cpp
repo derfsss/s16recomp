@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of recomp-common: https://github.com/tmcleroy/recomp-common
-// Modified for s16recomp, 2026-12-20: Filter & Sort > Pictures > Logo (Collection::logos_url), the choices listed the other way round.
+// Modified for s16recomp, 2026-12-20: Filter & Sort > Pictures > Logo (Collection::logos_url), the choices listed the other way round; Last played with file times below 0 (MinGW's).
 #ifdef __amigaos4__
 #include "amiga_process.h"
 #endif
@@ -10131,7 +10131,10 @@ void App::library_sort(std::vector<size_t>& games) {
         for (const auto& one : slots_) {
             std::error_code error;
             const auto when = std::filesystem::last_write_time(launcher::logs_of(one->folder) / "game.log", error);
-            played_[one->id] = error ? 0 : static_cast<long long>(when.time_since_epoch().count());
+            // (as seconds of the system clock: a file time's own count can be below 0, as MinGW's is, which read as never
+            // played)
+            const auto system = std::chrono::system_clock::now() + (when - std::filesystem::file_time_type::clock::now());
+            played_[one->id] = error ? 0 : static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(system.time_since_epoch()).count());
         }
     }
     // (each game with its mods after it: one unit; a mod whose game isn't shown is one by itself)

@@ -95,8 +95,8 @@ def collection(out, games):
         cfg = config(game)
         rotate = cfg.get("rotate", "0")
         orientation = "Tate" if rotate in ("90", "270") else "Yoko"
-        lines.append("    {%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, k%sFiles, sizeof k%sFiles / sizeof k%sFiles[0], k%sOthers, %d}," % (
-            c_string(game), c_string(cfg.get("name", game)), c_string(cfg.get("released", "")),
+        lines.append("    {%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, k%sFiles, sizeof k%sFiles / sizeof k%sFiles[0], k%sOthers, %d}," % (
+            c_string(game), c_string(cfg.get("name", game)), c_string(cfg.get("released", "")), c_string(cfg.get("added", "")),
             c_string(cfg.get("maker", "")), c_string(cfg.get("rom_name", "")), c_string(cfg.get("zip", game)),
             c_string(orientation), c_string(cfg.get("genre", "")), c_string(cfg.get("cover", "")), c_string(cfg.get("logo", "")),
             game.capitalize(), game.capitalize(), game.capitalize(), game.capitalize(), len(other_sets(game))))
