@@ -6,7 +6,7 @@ YM2151 and uPD7759 sound on a Z80) run alongside it.
 
 > **Early work.** Sixteen games run in the interpreter, with sound, nearly all of them the same as MAME frame for
 > frame in the tests so far, among them *Shinobi*, *Altered Beast*, *Golden Axe*, *Aurail*, *E-SWAT* and *Tetris*.
-> Shinobi also runs as translated code. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
+> All sixteen also run as translated code. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
 
 ## Trying it
 

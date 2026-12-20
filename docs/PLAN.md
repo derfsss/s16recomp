@@ -64,7 +64,7 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
    the tile, sprite and palette RAM at set frames (the CPU, the mapper and the interrupts), then the pictures (the
    renderer). A picture that differs alone cannot say which side is wrong.
 2. **Sound**, checked against MAME's WAV output.
-3. **Translation**: explore, then the block check against the interpreter. Shinobi done.
+3. **Translation**: explore, then the block check against the interpreter. All sixteen games done.
 4. **A window and controls**, then the launcher, then the AmigaOS build.
 
 ## Where it stands
@@ -98,7 +98,31 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   picture and the sound are most of it now.
 - An instruction that reads the open bus (Cotton's) needs the PC, which translated code does not keep: game.cfg's
   `interpret` leaves such instructions to the interpreter (`build/headless --log-open-bus` finds them).
-- Next: the other games translated, the launcher, a test on the X5000.
+- **Translation (all sixteen).** Each game explored with made-up play until a round found nothing new, then
+  checked block by block against the interpreter over 8,000 frames of play:
+
+  | Set | Entries | Left to the interpreter (8,000 frames) | Blocks checked, all the same |
+  | --- | ---: | ---: | ---: |
+  | aliensyn | 491 | 37 | 31.2 million |
+  | altbeast5d | 784 | 30 | 49.2 million |
+  | aurail | 591 | 77 | 47.1 million |
+  | bayrouted | 235 | 50 | 41.2 million |
+  | cottond | 909 | 80 | 25.1 million |
+  | dduxd | 541 | 29 | 49.0 million |
+  | eswatj1d | 455 | 20 | 56.5 million |
+  | fpoint1d | 338 | 30 | 4.1 million |
+  | goldnaxe3d | 534 | 10,343 | 55.7 million |
+  | mvpjd | 473 | 35 | 6.9 million |
+  | riotcity | 349 | 73 | 56.1 million |
+  | ryukyud | 22 | 61 | 18.9 million |
+  | shinobi5 | 360 | 39 | 50.2 million |
+  | tetris2d | 80 | 29 | 1.7 million |
+  | wb33d | 689 | 45 | 31.8 million |
+  | wrestwar1d | 552 | 38 | 8.1 million |
+
+  Golden Axe moves one of its program's regions now and then, and runs in the interpreter while it is moved: hence
+  its count. Cotton has three instructions that read the open bus (its `interpret` line); no other game has any.
+- Next: the launcher, a test of it on the X5000.
 
 ## Rules
 
