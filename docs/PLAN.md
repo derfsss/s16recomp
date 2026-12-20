@@ -129,7 +129,12 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 - The games read `.zip` and `.7z` sets (recomp-common's archive reader), finding each file by its CRC32: all
   sixteen run the same from MAME's merged zips as from folders.
 - Wrestle War (game.cfg's `rotate = 270`) is shown turned, in a portrait window.
-- Next: every game built for AmigaOS 4 and tried there; the timing
+- **All sixteen on AmigaOS 4.** Each game's program, built with its translated code, run on an X5000 from MAME's
+  merged zip for about 18 seconds of attract mode and closed through its window. Every one ran translated, drew its
+  attract mode and ended cleanly. Average time a frame, where the board's frame is 16.65 ms: Alien Syndrome 6.4,
+  Altered Beast 6.1, Aurail 6.1, Bay Route 6.4, Cotton 8.7, Dynamite Dux 7.3, E-SWAT 6.0, Flash Point 5.7, Golden
+  Axe 7.1, MVP 6.7, Riot City 6.8, Ryukyu 6.1, Shinobi 6.7, Tetris 6.4, Wonder Boy III 6.7, Wrestle War 6.0 ms.
+- Next: the timing
   slips (the 68000's cycle counts); sound against MAME.
 
 ## Rules
