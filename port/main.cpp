@@ -4,6 +4,7 @@
 // Keys: arrows; Z, X, C (or left Ctrl, left Alt, Space) the three buttons; 5 a coin, 1 start; F2 the test switch;
 // Esc to quit. A gamepad: the stick or pad, West/South/East the buttons, Back a coin, Start start.
 #include "../board/machine.h"
+#include "../runtime/native.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -11,14 +12,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <string>
-
-// (the watch hooks the 68000 interpreter looks for: none here yet)
-namespace cps2recomp {
-const uint8_t *g_watchMap = nullptr;
-uint32_t g_watchMapSize = 0;
-void RunWatch(M68K &, uint32_t) {}
-} // namespace cps2recomp
 
 namespace {
 
@@ -82,7 +77,11 @@ void Apply(const Controls &c, s16::Machine &m) {
 } // namespace
 
 int main(int argc, char **argv) {
+#ifdef S16_GAME
+    std::string set = S16_GAME; // (the game whose translated code this build has)
+#else
     std::string set = "shinobi5";
+#endif
     int scale = 3;
     int dsw1 = -1, dsw2 = -1;
     for (int i = 1; i < argc; i++) {
@@ -97,8 +96,15 @@ int main(int argc, char **argv) {
         }
     }
 
+    // (games/ and rom/ are beside the program, wherever it is: SDL's base path, PROGDIR: on AmigaOS; else, as when it
+    // is run from the source tree's build folder, the current folder's)
+    const char *basePath = SDL_GetBasePath();
+    std::string base = basePath ? basePath : "";
+    if (!std::ifstream(base + "games/" + set + "/game.cfg")) {
+        base.clear();
+    }
     s16::Roms roms;
-    if (!s16::LoadRoms("games", "rom/" + set, set, roms)) {
+    if (!s16::LoadRoms(base + "games", base + "rom/" + set, set, roms)) {
         return 1;
     }
     s16::Machine::RomBoard board;
@@ -115,6 +121,16 @@ int main(int argc, char **argv) {
     }
     if (dsw2 >= 0) {
         machine.dsw2 = static_cast<uint8_t>(dsw2);
+    }
+    // (translated code when this build has the game's, and game.cfg says where the program is: else the interpreter)
+    const std::string programMap = roms.Config("program_map");
+#ifdef S16_GAME
+    const bool ours = set == S16_GAME; // (a build with one game's translated code runs no other set's with it)
+#else
+    const bool ours = false;
+#endif
+    if (!programMap.empty() && machine.SetProgramMap(programMap) && cps2recomp::HasNativeCode() && ours) {
+        machine.mode = cps2recomp::M68K::Mode::Native;
     }
     machine.Reset();
 

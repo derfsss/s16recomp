@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp headless: runs a game with no window, and saves its RAM and pictures at the frames given, named as
 // tools/mame_dump.lua names MAME's, for tools/compare.py.
-//   headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--wav <file>]
-//            [--log-mapper]
+//   headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--auto <seed>]
+//            [--wav <file>] [--log-mapper] [--log-open-bus] [--mode interpreter|blocks|native|check]
+//            [--record-entries <file>] [--dump-program <file>]
+// <folder> "-": nothing saved (a run for its other outputs).
 // --inputs: lines "<frame> <SERVICE> <P1> <P2>" (hex, active low): from the end of that frame on, those inputs, as
 // tools/mame_dump.lua takes them in MAME.
+// --auto: made-up play from the seed: coins and starts now and then, and the players' controls changed at random.
+// --mode: how the 68000 runs (runtime/recomp.cpp): the interpreter an instruction at a time (the default, as the
+// tests against MAME run), by blocks, translated code, or translated code checked block by block against the
+// interpreter (the check build only).
+// --log-open-bus: the instructions that read the open bus (run with the interpreter: for game.cfg's interpret).
+// --record-entries: adds the places the code reached that the translator could not follow to the file.
+// --dump-program: writes the program as game.cfg's program_map shows it (what tools/recomp.py translates).
 #include "../board/machine.h"
 
 #include <cstdio>
@@ -17,12 +26,10 @@
 #include <string>
 #include <vector>
 
-// (the watch hooks the 68000 interpreter looks for: none here yet)
-namespace cps2recomp {
-const uint8_t *g_watchMap = nullptr;
-uint32_t g_watchMapSize = 0;
-void RunWatch(M68K &, uint32_t) {}
-} // namespace cps2recomp
+#include "../runtime/native.h"
+
+#include <algorithm>
+#include <random>
 
 static void Save(const std::string &path, const std::vector<uint8_t> &data) {
     FILE *f = fopen(path.c_str(), "wb");
@@ -36,7 +43,9 @@ static void Save(const std::string &path, const std::vector<uint8_t> &data) {
 
 int main(int argc, char **argv) {
     if (argc < 4) {
-        fprintf(stderr, "headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--log-mapper]\n");
+        fprintf(stderr, "headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--auto <seed>]\n"
+                        "         [--wav <file>] [--log-mapper] [--log-open-bus] [--mode interpreter|blocks|native|check]\n"
+                        "         [--record-entries <file>] [--dump-program <file>]\n");
         return 2;
     }
     const std::string set = argv[1], folder = argv[2];
@@ -64,7 +73,13 @@ int main(int argc, char **argv) {
         uint8_t service, p1, p2;
     };
     std::map<uint64_t, Inputs> inputs;
-    std::string wavPath;
+    std::string wavPath, entriesPath, programPath;
+    long autoSeed = -1;
+    bool logOpenBus = false;
+    if (!roms.Config("program_map").empty() && !machine.SetProgramMap(roms.Config("program_map"))) {
+        fprintf(stderr, "games/%s/game.cfg: program_map is not eight words\n", set.c_str());
+        return 1;
+    }
     for (int i = 4; i < argc; i++) {
         if (!strcmp(argv[i], "--dsw1") && i + 1 < argc) {
             machine.dsw1 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
@@ -87,8 +102,78 @@ int main(int argc, char **argv) {
             wavPath = argv[++i];
         } else if (!strcmp(argv[i], "--log-mapper")) {
             machine.logMapper = true;
+        } else if (!strcmp(argv[i], "--log-open-bus")) {
+            logOpenBus = true;
+        } else if (!strcmp(argv[i], "--auto") && i + 1 < argc) {
+            autoSeed = strtol(argv[++i], nullptr, 10);
+        } else if (!strcmp(argv[i], "--record-entries") && i + 1 < argc) {
+            entriesPath = argv[++i];
+            machine.cpu.recording = true;
+        } else if (!strcmp(argv[i], "--dump-program") && i + 1 < argc) {
+            programPath = argv[++i];
+        } else if (!strcmp(argv[i], "--mode") && i + 1 < argc) {
+            const std::string mode = argv[++i];
+            if (mode == "interpreter") machine.mode = cps2recomp::M68K::Mode::Interpreter;
+            else if (mode == "blocks") machine.mode = cps2recomp::M68K::Mode::Blocks;
+            else if (mode == "native") machine.mode = cps2recomp::M68K::Mode::Native;
+            else if (mode == "check") machine.mode = cps2recomp::M68K::Mode::Check;
+            else {
+                fprintf(stderr, "--mode: interpreter, blocks, native or check\n");
+                return 2;
+            }
+        } else {
+            fprintf(stderr, "not an option: %s\n", argv[i]);
+            return 2;
         }
     }
+    if (!programPath.empty()) {
+        if (machine.program.empty()) {
+            fprintf(stderr, "games/%s/game.cfg has no program_map\n", set.c_str());
+            return 1;
+        }
+        Save(programPath, machine.program);
+    }
+#ifdef S16_GAME
+    if (cps2recomp::HasNativeCode() && set != S16_GAME) {
+        fprintf(stderr, "this build has %s's translated code, not %s's\n", S16_GAME, set.c_str());
+        return 1;
+    }
+#endif
+    if (machine.mode != cps2recomp::M68K::Mode::Interpreter && machine.program.empty()) {
+        fprintf(stderr, "games/%s/game.cfg has no program_map: only the interpreter can run it\n", set.c_str());
+        return 1;
+    }
+    // Made-up play: a coin and a start about every ten seconds, the controls changed every few frames
+    std::mt19937 random(static_cast<uint32_t>(autoSeed));
+    uint8_t heldP1 = 0xFF, heldP2 = 0xFF;
+    auto madeUp = [&](uint64_t n) {
+        if (n < 200) {
+            return;
+        }
+        const uint64_t t = n % 600;
+        machine.service = 0xFF;
+        if (t < 4) {
+            machine.service &= ~0x01; // (coin 1)
+        } else if (t >= 30 && t < 34) {
+            machine.service &= ~0x10; // (start 1)
+        } else if (t >= 60 && t < 64 && (random() & 1)) {
+            machine.service &= ~0x20; // (start 2)
+        }
+        if (random() % 8 == 0) {
+            heldP1 = static_cast<uint8_t>(random());
+        }
+        if (random() % 8 == 0) {
+            heldP2 = static_cast<uint8_t>(random());
+        }
+        // (not both ways at once: left and right, up and down)
+        auto sane = [](uint8_t v) {
+            if ((v & 0xC0) == 0) v |= 0x40;
+            if ((v & 0x30) == 0) v |= 0x10;
+            return v;
+        };
+        machine.player1 = sane(heldP1);
+        machine.player2 = sane(heldP2);
+    };
     machine.Reset();
     uint64_t drqs = 0;
     machine.sound.drq = [&] {
@@ -99,12 +184,15 @@ int main(int argc, char **argv) {
     while (machine.frame < last) {
         machine.RunFrame([&] {
             const uint64_t n = machine.frame + 1; // (MAME counts the frame ending here as 1)
+            if (autoSeed >= 0) {
+                madeUp(n);
+            }
             if (auto it = inputs.find(n); it != inputs.end()) {
                 machine.service = it->second.service;
                 machine.player1 = it->second.p1;
                 machine.player2 = it->second.p2;
             }
-            if (!frames.count(n)) {
+            if (!frames.count(n) || folder == "-") {
                 return;
             }
             char name[64];
@@ -140,7 +228,45 @@ int main(int argc, char **argv) {
         }
         fclose(f);
     }
+    if (!entriesPath.empty()) {
+        // (added to what the file has: one address a line, as tools/merge_entries.sh keeps them)
+        std::vector<uint32_t> all = machine.cpu.newEntries;
+        std::ifstream in(entriesPath);
+        std::string line;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line[0] != '#') {
+                all.push_back(static_cast<uint32_t>(std::stoul(line, nullptr, 16)));
+            }
+        }
+        std::sort(all.begin(), all.end());
+        all.erase(std::unique(all.begin(), all.end()), all.end());
+        FILE *f = fopen(entriesPath.c_str(), "w");
+        if (!f) {
+            fprintf(stderr, "cannot write %s\n", entriesPath.c_str());
+            return 1;
+        }
+        fprintf(f, "# Places the game's code was seen to reach in ways the translator cannot follow\n");
+        for (uint32_t address : all) {
+            fprintf(f, "%06X\n", address);
+        }
+        fclose(f);
+    }
+    if (logOpenBus) {
+        fprintf(stderr, "open bus read at:");
+        for (uint32_t at : machine.openBusAt) {
+            fprintf(stderr, " %06X", at);
+        }
+        fprintf(stderr, "\n");
+    }
     fprintf(stderr, "%llu frames, pc %06X, %llu uPD7759 data requests\n", static_cast<unsigned long long>(machine.frame),
             machine.cpu.pc, static_cast<unsigned long long>(drqs));
+    if (machine.mode != cps2recomp::M68K::Mode::Interpreter) {
+        fprintf(stderr, "%llu instructions interpreted%s\n", static_cast<unsigned long long>(machine.cpu.interpreted),
+                cps2recomp::HasNativeCode() ? "" : " (no translated code in this build)");
+    }
+#ifdef CPS2RECOMP_CHECK
+    fprintf(stderr, "%llu translated blocks checked against the interpreter\n",
+            static_cast<unsigned long long>(cps2recomp::BlocksChecked()));
+#endif
     return 0;
 }

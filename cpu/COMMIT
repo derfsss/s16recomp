@@ -1,2 +1,4 @@
 cps2recomp (https://github.com/tmcleroy/cps2recomp), as in derfsss/cps2recomp branch amigaos4 at 28361b1612db06cb4890bf573909ed8d40c89245:
 machine/m68k.{h,cpp}, sound/z80.{h,cpp}, runtime/state.h
+runtime/native.h, runtime/lift.h, runtime/recomp.cpp, runtime/no_blocks.cpp; tools/recomp.py, tools/m68k.py,
+tools/guess.py, tools/merge_entries.sh

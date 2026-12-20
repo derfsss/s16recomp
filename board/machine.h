@@ -14,6 +14,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -53,6 +54,16 @@ public:
     Sound sound; // (its `audio` fills as frames run: take the samples from it)
     uint64_t frame = 0;
     bool logMapper = false;
+    // How the 68000 is run: the interpreter an instruction at a time (the default), or by blocks, translated or not
+    M68K::Mode mode = M68K::Mode::Interpreter;
+    // game.cfg's program_map: the mapper's eight region registers once the game has set them up (as --log-mapper shows
+    // them). From it, `program`: the ROM as the 68000 sees it then, what the translator reads; translated code runs
+    // only while the ROM is mapped so. False if the words are not eight.
+    bool SetProgramMap(const std::string &words);
+    std::vector<uint8_t> program;
+    // The instructions that read an address nothing answers (the open bus: the next instruction's word, which translated
+    // code does not keep; game.cfg's interpret leaves them to the interpreter). Right only when the interpreter ran them.
+    std::set<uint32_t> openBusAt;
 
     // M68KBus
     uint8_t Read8(uint32_t address) override;
@@ -84,7 +95,13 @@ private:
         }
     };
     void Remap();
-    const Region *Find(uint32_t address) const;
+    // The regions the mapper's registers make; the page table over them
+    void Place(const uint8_t *regs, std::vector<Region> &regions);
+    void Pages(const std::vector<Region> &regions, M68K::Page *pages) const;
+    static const Region *FindIn(const std::vector<Region> &regions, uint32_t address);
+    const Region *Find(uint32_t address) const {
+        return FindIn(m_regions, address);
+    }
     uint8_t MapperRead(uint32_t offset);
     uint16_t OpenBus();
     void MapperWrite(uint32_t offset, uint8_t value);
@@ -98,6 +115,8 @@ private:
     RomBoard m_board;
     std::vector<Region> m_regions; // lowest index first: the first that holds an address has it
     uint8_t m_regs[32] = {};
+    M68K::Page m_programPages[256];
+    bool m_haveProgramMap = false;
     uint8_t m_toSound = 0, m_fromSound = 0;
     bool m_soundIrq = false;
     unsigned m_irqFromMapper = 0;

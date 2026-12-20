@@ -2,8 +2,10 @@
 
 ## cps2recomp
 
-`cpu/` is taken from [cps2recomp](https://github.com/tmcleroy/cps2recomp), copyright (C) 2026 Tommy McLeroy,
-GPL-3.0-only (the same licence as this project; see [LICENSE](LICENSE)). `cpu/COMMIT` says which version.
+`cpu/`, `runtime/` and the translator (`tools/recomp.py`, `tools/m68k.py`, `tools/guess.py`,
+`tools/merge_entries.sh`) are taken from [cps2recomp](https://github.com/tmcleroy/cps2recomp), copyright (C) 2026
+Tommy McLeroy, GPL-3.0-only (the same licence as this project; see [LICENSE](LICENSE)). `cpu/COMMIT` says which
+version; each file says what was changed.
 
 `board/sound.cpp` follows cps2recomp's `machine/cps1_sound.cpp` (the same licence).
 

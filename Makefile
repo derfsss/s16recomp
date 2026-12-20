@@ -1,5 +1,14 @@
-# s16recomp: the tools so far. `make` builds build/render and build/headless.
+# s16recomp. `make` builds build/render and build/headless (the interpreter alone).
+#
+# A game's translated code (GAME=<set>, whose game.cfg has a program_map):
+#   make GAME=<set> port          translates the program and builds build/<set>/headless and build/<set>/check
+#   make GAME=<set> explore       plays it (made-up play) and adds the places reached to games/<set>/entries.txt;
+#                                 then `make GAME=<set> port` again
+#   make GAME=<set> check-blocks  checks the translated code against the interpreter, block by block
+#   make GAME=<set> window        the game in a window with its translated code (SDL3)
+# Nothing made from the ROMs (work/, build/) is for the repository.
 CXX ?= g++
+PYTHON ?= python3
 BUILD ?= build
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -Wno-unused-parameter
 
@@ -7,6 +16,10 @@ BOARD := board/video.cpp board/roms.cpp
 BOARD_H := board/video.h board/roms.h
 CPU := cpu/m68k.cpp cpu/z80.cpp
 SOUND := board/sound.cpp board/upd7759.cpp third_party/ymfm_opm.cpp
+RUNTIME := runtime/recomp.cpp
+RUNTIME_H := runtime/native.h runtime/lift.h
+MACHINE := board/machine.cpp $(BOARD) $(CPU) $(SOUND) $(RUNTIME)
+MACHINE_H := board/machine.h board/sound.h board/upd7759.h cpu/m68k.h $(BOARD_H) $(RUNTIME_H)
 
 all: build/render build/headless
 
@@ -14,23 +27,85 @@ build/render: port/render.cpp $(BOARD) $(BOARD_H)
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -o $@ port/render.cpp $(BOARD)
 
-build/headless: port/headless.cpp board/machine.cpp board/machine.h board/sound.h board/upd7759.h $(BOARD) $(BOARD_H) $(CPU) $(SOUND)
+build/headless: port/headless.cpp $(MACHINE) $(MACHINE_H) runtime/no_blocks.cpp
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) -o $@ port/headless.cpp board/machine.cpp $(BOARD) $(CPU) $(SOUND)
+	$(CXX) $(CXXFLAGS) -o $@ port/headless.cpp $(MACHINE) runtime/no_blocks.cpp
 
 .PHONY: all
 
-# The game in a window (SDL3, linked statically). On Windows, from MSYS2's UCRT64 shell: make window
+# --- a game's translated code ---
+GAME ?=
+WORK := work/$(GAME)
+GEN := $(WORK)/gen
+ENTRIES := games/$(GAME)/entries.txt
+FRAMES ?= 8000
+SEEDS ?= 6
+FIRST_SEED ?= 1
+
+define need_game
+	@test -n "$(GAME)" || { echo "say which game: make GAME=<set> ..."; exit 1; }
+endef
+
+# The program as the 68000 sees it (game.cfg's program_map), translated from it and the entries
+$(WORK)/program.bin: build/headless games/$(GAME)/game.cfg
+	$(need_game)
+	@mkdir -p $(WORK)
+	./build/headless $(GAME) - 0 --dump-program $@
+
+translate: $(WORK)/program.bin
+	$(need_game)
+	@mkdir -p $(GEN)
+	@touch $(ENTRIES)
+	@sed -n 's/^interpret *= *//p' games/$(GAME)/game.cfg | tr ' ' '\n' > $(WORK)/interpret.txt
+	$(PYTHON) tools/recomp.py --program $(WORK)/program.bin --entries $(ENTRIES) --interpret $(WORK)/interpret.txt --out $(GEN)
+	@printf '// Generated: the game this translated code is of\n#define S16_GAME "%s"\n' $(GAME) > $(GEN)/game_info.h
+
+GAME_CXXFLAGS = $(CXXFLAGS) -I$(GEN) -Iruntime -DS16_GAME='"$(GAME)"'
+
+$(BUILD)/$(GAME)/headless: translate port/headless.cpp $(MACHINE) $(MACHINE_H)
+	@mkdir -p $(BUILD)/$(GAME)
+	$(CXX) $(GAME_CXXFLAGS) -o $@ port/headless.cpp $(MACHINE) $(GEN)/native_*.cpp
+
+$(BUILD)/$(GAME)/check: translate port/headless.cpp $(MACHINE) $(MACHINE_H)
+	@mkdir -p $(BUILD)/$(GAME)
+	$(CXX) $(GAME_CXXFLAGS) -DCPS2RECOMP_CHECK -o $@ port/headless.cpp $(MACHINE) $(GEN)/native_*.cpp
+
+port: $(BUILD)/$(GAME)/headless $(BUILD)/$(GAME)/check
+
+# Made-up play, SEEDS runs side by side, each FRAMES long, recording where the code went that the translator
+# did not follow; the places go into games/<set>/entries.txt
+explore: $(BUILD)/$(GAME)/headless
+	@mkdir -p $(WORK)/explore
+	seq $(FIRST_SEED) $$(( $(FIRST_SEED) + $(SEEDS) - 1 )) | xargs -P $(SEEDS) -I{} \
+	    $(BUILD)/$(GAME)/headless $(GAME) - $(FRAMES) --mode native --auto {} --record-entries $(WORK)/explore/entries_{}.txt
+	sh tools/merge_entries.sh $(ENTRIES) $(WORK)/explore/entries_*.txt
+	rm -f $(WORK)/explore/entries_*.txt
+
+check-blocks: $(BUILD)/$(GAME)/check
+	$(BUILD)/$(GAME)/check $(GAME) - $(FRAMES) --mode check --auto $(FIRST_SEED)
+
+.PHONY: translate port explore check-blocks
+
+# The game in a window (SDL3, linked statically). On Windows, from MSYS2's UCRT64 shell: make window (with GAME=<set>,
+# that game's translated code in it; then it runs only that set)
 SDL_CFLAGS ?= $(shell pkg-config --cflags sdl3)
 SDL_LIBS ?= $(shell pkg-config --static --libs sdl3)
 ifneq ($(MSYSTEM),)
 WINDOW_LDFLAGS ?= -static -mwindows
 endif
 
+ifeq ($(GAME),)
 window: $(BUILD)/s16recomp
 
-$(BUILD)/s16recomp: port/main.cpp board/machine.cpp board/machine.h board/sound.h board/upd7759.h $(BOARD) $(BOARD_H) $(CPU) $(SOUND)
+$(BUILD)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) runtime/no_blocks.cpp
 	@mkdir -p $(BUILD)
-	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp board/machine.cpp $(BOARD) $(CPU) $(SOUND) $(WINDOW_LDFLAGS) $(SDL_LIBS)
+	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) runtime/no_blocks.cpp $(WINDOW_LDFLAGS) $(SDL_LIBS)
+else
+window: $(BUILD)/$(GAME)/s16recomp
+
+$(BUILD)/$(GAME)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) $(GEN)/native_table.cpp
+	@mkdir -p $(BUILD)/$(GAME)
+	$(CXX) $(GAME_CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) $(GEN)/native_*.cpp $(WINDOW_LDFLAGS) $(SDL_LIBS)
+endif
 
 .PHONY: window

@@ -3,6 +3,8 @@
 #include "machine.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <cstdio>
 
 namespace s16 {
@@ -57,12 +59,12 @@ void Machine::Reset() {
 // --- the 315-5195 ---
 
 // What each of the eight regions holds, on the 171-5358 ROM board (MAME's segas16b_state::memory_mapper)
-void Machine::Remap() {
+void Machine::Place(const uint8_t *regs, std::vector<Region> &regions) {
     static const uint32_t sizeMask[4] = {0x00FFFF, 0x01FFFF, 0x07FFFF, 0x1FFFFF};
-    m_regions.clear();
+    regions.clear();
     for (unsigned index = 0; index < 8; index++) {
-        const uint32_t mask = sizeMask[m_regs[0x10 + 2 * index] & 3];
-        const uint32_t base = (static_cast<uint32_t>(m_regs[0x11 + 2 * index]) << 16) & ~mask;
+        const uint32_t mask = sizeMask[regs[0x10 + 2 * index] & 3];
+        const uint32_t base = (static_cast<uint32_t>(regs[0x11 + 2 * index]) << 16) & ~mask;
         auto place = [&](Kind kind, uint32_t offset, uint32_t length, uint32_t mirror, uint8_t *ram, uint32_t romOffset) {
             Region r{};
             r.kind = kind;
@@ -80,7 +82,7 @@ void Machine::Remap() {
                     r.romEnd = romSize - 1 - romOffset + r.start;
                 }
             }
-            m_regions.push_back(r);
+            regions.push_back(r);
         };
         const bool small = m_board == RomBoard::Board5358Small, big = m_board == RomBoard::Board5521 || m_board == RomBoard::Board5704;
         switch (index) {
@@ -106,6 +108,94 @@ void Machine::Remap() {
         case 7: place(Kind::Io, 0, 0x4000, 0xFFC000, nullptr, 0); break;
         }
     }
+}
+
+// The page table translated code reads and writes through (M68K::pages): a 64 KB page whose every address is in one
+// ROM or RAM region. (Every region's edges and mirrored bits are multiples of 0x800, so 32 looks tell.)
+void Machine::Pages(const std::vector<Region> &regions, M68K::Page *pages) const {
+    for (uint32_t page = 0; page < 256; page++) {
+        pages[page] = M68K::Page{};
+        const uint32_t first = page << 16;
+        const Region *r = FindIn(regions, first);
+        if (!r || (r->kind != Kind::Rom && r->kind != Kind::Ram)) {
+            continue;
+        }
+        bool one = true;
+        for (uint32_t at = first + 0x800; at < first + 0x10000 && one; at += 0x800) {
+            one = FindIn(regions, at) == r;
+        }
+        if (!one) {
+            continue;
+        }
+        const uint32_t offset = (first & ~r->mirror) - r->start;
+        if (r->kind == Kind::Rom) {
+            pages[page].read = m_roms.maincpu.data() + r->romOffset + offset;
+        } else {
+            pages[page].read = pages[page].write = r->ram + offset;
+        }
+        pages[page].mask = ~r->mirror & 0xFFFF;
+    }
+}
+
+bool Machine::SetProgramMap(const std::string &words) {
+    uint8_t regs[0x20] = {};
+    unsigned index = 0;
+    for (size_t at = 0; at < words.size() && index < 8;) {
+        while (at < words.size() && words[at] == ' ') {
+            at++;
+        }
+        size_t end = at;
+        while (end < words.size() && words[end] != ' ') {
+            end++;
+        }
+        if (end == at) {
+            break;
+        }
+        const unsigned long word = strtoul(words.substr(at, end - at).c_str(), nullptr, 16);
+        regs[0x10 + 2 * index] = static_cast<uint8_t>(word >> 8);
+        regs[0x11 + 2 * index] = static_cast<uint8_t>(word);
+        index++;
+        at = end;
+    }
+    if (index != 8) {
+        return false;
+    }
+    std::vector<Region> regions;
+    Place(regs, regions);
+    M68K::Page pages[256];
+    Pages(regions, pages);
+    // (the ROM pages alone: the program as the 68000 sees it there, up to the last of them)
+    uint32_t last = 0;
+    for (uint32_t page = 0; page < 256; page++) {
+        m_programPages[page] = (pages[page].read && !pages[page].write) ? pages[page] : M68K::Page{};
+        if (m_programPages[page].read) {
+            last = page + 1;
+        }
+    }
+    program.assign(static_cast<size_t>(last) << 16, 0xFF);
+    for (uint32_t page = 0; page < last; page++) {
+        if (m_programPages[page].read) {
+            for (uint32_t at = 0; at < 0x10000; at++) {
+                program[(page << 16) + at] = m_programPages[page].read[at & m_programPages[page].mask];
+            }
+        }
+    }
+    m_haveProgramMap = true;
+    cpu.romSize = static_cast<uint32_t>(program.size());
+    Remap();
+    return true;
+}
+
+void Machine::Remap() {
+    Place(m_regs, m_regions);
+    Pages(m_regions, cpu.pages);
+    // (translated code is of the program as game.cfg's program_map shows it: run only while the ROM is there so)
+    bool mapped = m_haveProgramMap;
+    for (uint32_t page = 0; page < 256 && mapped; page++) {
+        const M68K::Page &want = m_programPages[page];
+        mapped = !want.read || (cpu.pages[page].read == want.read && cpu.pages[page].mask == want.mask);
+    }
+    cpu.programMapped = mapped;
     if (logMapper) {
         fprintf(stderr, "frame %llu: mapper", static_cast<unsigned long long>(frame));
         for (unsigned index = 0; index < 8; index++) {
@@ -115,8 +205,8 @@ void Machine::Remap() {
     }
 }
 
-const Machine::Region *Machine::Find(uint32_t address) const {
-    for (const Region &r : m_regions) {
+const Machine::Region *Machine::FindIn(const std::vector<Region> &regions, uint32_t address) {
+    for (const Region &r : regions) {
         // (a ROM region reads only as far as its ROM goes: past it, a region further down, or the mapper)
         if (r.Holds(address) && r.kind != Kind::TileBank && (r.kind != Kind::Rom || (address & ~r.mirror) <= r.romEnd)) {
             return &r;
@@ -139,6 +229,7 @@ uint8_t Machine::MapperRead(uint32_t offset) {
 // instruction's (MAME's open_bus_r). Cotton tests a bit of an unclaimed address and needs it.
 uint16_t Machine::OpenBus() {
     const uint32_t address = cpu.pc & 0xFFFFFE;
+    openBusAt.insert(cpu.instruction); // (right when the interpreter is reading: game.cfg's interpret)
     const Region *r = Find(address);
     if (!r || r->kind == Kind::Io || r->kind == Kind::TileBank) {
         return 0xFFFF;
@@ -380,8 +471,12 @@ void Machine::RunFrame(const std::function<void()> &atVblank) {
         }
         m_mainCycles += kMainPerLine;
         m_soundCycles += kSoundPerLine;
-        while (static_cast<double>(cpu.cycles) < m_mainCycles) {
-            cpu.cycles += cpu.Step();
+        if (mode == M68K::Mode::Interpreter) {
+            while (static_cast<double>(cpu.cycles) < m_mainCycles) {
+                cpu.cycles += cpu.Step();
+            }
+        } else {
+            cpu.Run(static_cast<uint64_t>(std::ceil(m_mainCycles)), mode);
         }
         while (static_cast<double>(soundCpu.cycles) < m_soundCycles) {
             soundCpu.cycles += soundCpu.Step();

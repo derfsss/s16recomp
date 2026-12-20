@@ -5,8 +5,8 @@ program is translated into C++ and built into the port, with the board (memory m
 YM2151 and uPD7759 sound on a Z80) run alongside it.
 
 > **Early work.** Sixteen games run in the interpreter, with sound, nearly all of them the same as MAME frame for
-> frame in the tests so far, among them *Shinobi*, *Altered Beast*, *Golden Axe*, *Aurail*, *E-SWAT* and *Tetris*. Nothing is
-> translated yet. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
+> frame in the tests so far, among them *Shinobi*, *Altered Beast*, *Golden Axe*, *Aurail*, *E-SWAT* and *Tetris*.
+> Shinobi also runs as translated code. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
 
 ## Trying it
 
@@ -14,6 +14,14 @@ YM2151 and uPD7759 sound on a Z80) run alongside it.
 python3 tools/getroms.py shinobi5 /path/to/shinobi.zip   # copies the set's files into rom/shinobi5/
 make window                                              # needs SDL3 (on Windows, MSYS2's UCRT64 shell)
 build/s16recomp shinobi5                                 # or another set in games/
+```
+
+That runs the game in the interpreter. With its code translated (Linux or WSL for the first two steps):
+
+```sh
+make GAME=shinobi5 port       # translates the program (game.cfg's program_map says where it is)
+make GAME=shinobi5 explore    # made-up play: adds the places reached to games/shinobi5/entries.txt; then port again
+make GAME=shinobi5 window     # build/shinobi5/s16recomp, which runs Shinobi translated
 ```
 
 Keys: arrows; Z, X and C (or left Ctrl, left Alt and Space) the three buttons; 5 a coin; 1 start; Esc to quit. A

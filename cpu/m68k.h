@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of cps2recomp.
-// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed.
+// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed; a page
+// table for translated code (pages, programMapped).
 //
 // The main CPU: a Motorola 68000, which runs the game's program from ROM.
 //
@@ -221,6 +222,16 @@ public:
 
     // What translated code reaches without going through the bus (set by the machine)
     M68KBus &bus;
+    // (s16recomp) By the address's top byte: a 64 KB page that is all ROM or all RAM of one region, as the mapper has
+    // it now; `read` (and for RAM `write`) the bytes of its first address, `mask` what of an address picks a byte in
+    // them (a region smaller than the page repeats). Null: the bus.
+    struct Page {
+        const uint8_t *read = nullptr;
+        uint8_t *write = nullptr;
+        uint32_t mask = 0;
+    };
+    Page pages[256];
+    bool programMapped = false; // (s16recomp) the mapper shows the program as it was translated (board/machine.cpp)
     uint8_t *ram = nullptr;          // FF0000-FFFFFF
     uint8_t *video = nullptr;        // 900000 and up: video RAM (for the check of rewrites that write it)
     // The native interface of the picture this CPU's machine draws (video/native.h): the video library's lifts hand it

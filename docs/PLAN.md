@@ -42,9 +42,10 @@ Taken from cps2recomp (their headers kept):
 
 - `cpu/m68k.*`: the 68000 interpreter, behind its `M68KBus`, without CPS-2's video hooks.
 - `cpu/z80.*`: the Z80 interpreter.
-- `tools/recomp.py`, `tools/recompz80.py`, `runtime/`: the translator and what translated code runs on. Its
-  fast paths assume work RAM at FF0000 and ROM from 0, and the block check's read overlay names CPS addresses:
-  both become the board's to say before translated code runs here.
+- `tools/recomp.py` (with `m68k.py`, `guess.py`, `merge_entries.sh`) and `runtime/`: the 68000 translator and
+  what translated code runs on. Here translated code reads and writes through the board's page table (the 64 KB
+  pages that are all ROM or all RAM of one mapper region, rebuilt when the mapper changes) in place of
+  cps2recomp's fixed work RAM and ROM; it has no hooks or rewrites yet. The Z80 is not translated.
 - `third_party/ymfm*`: the YM2151.
 
 New, after MAME's drivers (BSD-3-Clause, notices kept):
@@ -63,7 +64,7 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
    the tile, sprite and palette RAM at set frames (the CPU, the mapper and the interrupts), then the pictures (the
    renderer). A picture that differs alone cannot say which side is wrong.
 2. **Sound**, checked against MAME's WAV output.
-3. **Translation**: explore, then the block check against the interpreter.
+3. **Translation**: explore, then the block check against the interpreter. Shinobi done.
 4. **A window and controls**, then the launcher, then the AmigaOS build.
 
 ## Where it stands
@@ -84,8 +85,18 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   paced to the board's 60.05 Hz. It runs Shinobi's attract mode; play by hand is still to be tried.
 - **AmigaOS 4.** `OS4_IMAGE=... tools/amigaos4/build.sh` cross-builds the same program (clib4, SDL3 linked
   statically) as `build/amigaos4/s16recomp.stripped`. Not yet run on an Amiga.
-- Next: translation (explore and the block check, from cps2recomp's translator), then the launcher, then the next
-  games.
+- **Translation (Shinobi).** game.cfg's `program_map` (the mapper's settings once the game has made them) says
+  where the program is; `build/headless --dump-program` writes the ROM as the 68000 sees it there, and
+  `tools/recomp.py` translates it. Translated code runs only while the mapper still shows the program so (else the
+  interpreter). `make GAME=shinobi5 explore` plays it with made-up input (coins and starts, random controls; it
+  plays the first stage) and adds the places reached to `games/shinobi5/entries.txt`: two rounds found 360, after
+  which 39 instructions in 8,000 frames are left to the interpreter. `make GAME=shinobi5 check-blocks`: 50.2 million
+  translated blocks over 8,000 frames of made-up play, all the same as the interpreter. Run translated, attract
+  mode matches MAME as the interpreter does. 8,000 frames take 8.4 s of a PC's time (11.1 s interpreted): the
+  picture and the sound are most of it now.
+- An instruction that reads the open bus (Cotton's) needs the PC, which translated code does not keep: game.cfg's
+  `interpret` leaves such instructions to the interpreter (`build/headless --log-open-bus` finds them).
+- Next: the other games translated, the launcher, a test on the X5000.
 
 ## Rules
 

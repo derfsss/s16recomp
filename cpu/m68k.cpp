@@ -4,7 +4,9 @@
 
 #include "m68k.h"
 
-// (cps2recomp's translated-code and native video hooks are not part of s16recomp yet)
+#ifdef CPS2RECOMP_CHECK
+#include "../runtime/native.h" // (the check of translated code: its hooks in the interpreter's memory access)
+#endif
 #include "state.h"
 
 #include <bit>

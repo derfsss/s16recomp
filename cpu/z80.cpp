@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of cps2recomp.
-// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed; an NMI.
+// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed; an NMI; its check hooks only with CPS2RECOMP_Z80_CHECK.
 
 #include "z80.h"
 #include <cstdio>
@@ -74,7 +74,7 @@ void Z80::Reset() {
 // --- memory ---
 
 uint8_t Z80::Rd(uint16_t address) {
-#ifdef CPS2RECOMP_CHECK
+#if defined(CPS2RECOMP_CHECK) && defined(CPS2RECOMP_Z80_CHECK) // (s16recomp: the Z80 is not translated)
     if (z80check::side) {
         return z80check::Read(*this, address);
     }
@@ -82,7 +82,7 @@ uint8_t Z80::Rd(uint16_t address) {
     return bus.Read(address);
 }
 void Z80::Wr(uint16_t address, uint8_t value) {
-#ifdef CPS2RECOMP_CHECK
+#if defined(CPS2RECOMP_CHECK) && defined(CPS2RECOMP_Z80_CHECK) // (s16recomp: the Z80 is not translated)
     if (z80check::side) {
         z80check::Write(*this, address, value);
         return;
