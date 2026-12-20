@@ -185,6 +185,7 @@ private:
         std::string name;                // its name; its player folder is named by it
         std::string genre;               // a collection's game's genre (launcher::CollectionGame::genre), or ""
         std::string cover_name;          // (launcher::CollectionGame::cover_name, or "": its name)
+        std::string logo_name;           // (launcher::CollectionGame::logo_name, or "")
         std::string series;              // a collection's game's series (launcher::CollectionGame::series), or ""
         std::string released, added, hardware;  // (launcher::CollectionGame's: for sorting and the hardware choice)
         std::string orientation;         // (launcher::CollectionGame's: "Tate", "Yoko" or "", for the screen choice)
@@ -723,6 +724,10 @@ private:
     std::string pictures_choice() const;  // ([games] pictures, else the collection's default_pictures)
     bool title_pictures() const;
     bool cover_pictures() const;  // (Filter & Sort > Pictures > Cover: tall tiles, covers.h)
+    bool logo_pictures() const;   // (... > Logo: each game's logo, whole, on its tile)
+    bool art_pictures() const;    // (either: a downloaded picture for each game)
+    std::filesystem::path art_folder() const;               // (the covers folder, or its logos/)
+    const std::string& art_names(const Slot& game) const;   // (its cover_name, or its logo_name)
     int cover_choice(const std::string& id) const;  // (the game's cover chosen in its pane, from 0)
     int covers_to_choose(const Slot& game) const;   // (how many it has to choose from: 0 or 1, no choice)
     // Covers (covers.h): the Tools tab's card, and the download of the others (Collection::covers_url) on a thread of its own, a game at a time
@@ -740,6 +745,7 @@ private:
     ClipRun clips_;
     void start_clips();
     void clips_row(float width);
+    bool logos_asked_ = false;   // (the same, for logos)
     bool covers_asked_ = false;  // (downloaded once a run by itself, the first time the Library shows covers)
     std::atomic<bool> covers_running_{false}, covers_stop_{false};
     int covers_seen_ = -1;  // (covers_done_ when the tiles last looked again)

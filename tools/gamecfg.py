@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The launcher's table of games, from games/<set>/game.cfg and roms.txt.
 
-  gamecfg.py --collection OUT SET...   write OUT (games.h): each game's name, year, maker, genre, cover and the files of its set
+  gamecfg.py --collection OUT SET...   write OUT (games.h): each game's name, year, maker, genre, cover, logo and the files of its set
   gamecfg.py --embed OUT SET           write OUT (game_files.h): the set's game.cfg and roms.txt as two strings, for its
                                        own program (port/main.cpp), which then needs no games/ folder
   gamecfg.py --list                    print the sets that games/ has, one a line
@@ -57,10 +57,10 @@ def collection(out, games):
         cfg = config(game)
         rotate = cfg.get("rotate", "0")
         orientation = "Tate" if rotate in ("90", "270") else "Yoko"
-        lines.append("    {%s, %s, %s, %s, %s, %s, %s, %s, %s, k%sFiles, sizeof k%sFiles / sizeof k%sFiles[0]}," % (
+        lines.append("    {%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, k%sFiles, sizeof k%sFiles / sizeof k%sFiles[0]}," % (
             c_string(game), c_string(cfg.get("name", game)), c_string(cfg.get("released", "")),
             c_string(cfg.get("maker", "")), c_string(cfg.get("rom_name", "")), c_string(cfg.get("zip", game)),
-            c_string(orientation), c_string(cfg.get("genre", "")), c_string(cfg.get("cover", "")),
+            c_string(orientation), c_string(cfg.get("genre", "")), c_string(cfg.get("cover", "")), c_string(cfg.get("logo", "")),
             game.capitalize(), game.capitalize(), game.capitalize()))
     lines.append("};")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)

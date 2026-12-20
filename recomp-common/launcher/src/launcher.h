@@ -368,6 +368,8 @@ struct CollectionGame {
     // is downloaded for it. Several, apart by "||", are each downloaded, for the player to choose from in the game's pane
     // (the first is shown until they do). A mod or a version shows its game's cover.
     const char *cover_name = nullptr;
+    // Its logo's file name at Collection::logos_url, the same way (several apart by "||"), or nullptr: none
+    const char *logo_name = nullptr;
     // How its monitor stood, as the player reads it: "Tate" (turned on its side, taller than wide) or "Yoko" (as a TV
     // stands), or nullptr: not said. When the games name both, the Games page and the Library's Filter & Sort have a
     // choice of which to list, as for the hardware. (Last, as genre: `c.games.back().orientation = "Tate"`.)
@@ -452,6 +454,10 @@ struct Collection {
     // the Tools tab's Covers card calls that place ("the libretro project's arcade flyers"). nullptr: the player's own alone.
     const char *covers_url = nullptr;
     const char *covers_from = "";
+    // Logos, as covers (Filter & Sort > Pictures > Logo): where the games' logos are downloaded from, a game's
+    // CollectionGame::logo_name and ".png" after it, kept in the covers folder's logos/ (the player's own there too).
+    // nullptr: no Logo choice.
+    const char *logos_url = nullptr;
     const char *find_title = "";  // the row that looks in a folder for every game's file, and what it says
     const char *find_detail = "";
     std::vector<CollectionGame> games;

@@ -35,6 +35,7 @@ struct GameInfo {
     const char *orientation; // "Tate" or "Yoko"
     const char *genre;       // for the Library's Genre filter, or ""
     const char *cover;       // its cover's name at Collection::covers_url (several apart by "||"), or "": none
+    const char *logo;        // its logo's name at Collection::logos_url, the same way, or ""
     const RomFile *files;
     size_t count;
 };
@@ -200,11 +201,13 @@ const launcher::Collection &launcher::describe_collection() {
             c.games.back().orientation = game.orientation;
             c.games.back().genre = *game.genre ? game.genre : nullptr;
             c.games.back().cover_name = *game.cover ? game.cover : nullptr;
+        c.games.back().logo_name = *game.logo ? game.logo : nullptr;
         }
         // (covers, Filter & Sort > Pictures > Cover: each game's box art, downloaded for the player from the libretro
         // project's MAME thumbnails, by its game.cfg's cover; none is shipped)
         c.covers_url = "https://raw.githubusercontent.com/libretro-thumbnails/MAME/master/Named_Boxarts/";
         c.covers_from = "the libretro project's arcade box art";
+    c.logos_url = "https://raw.githubusercontent.com/libretro-thumbnails/MAME/master/Named_Logos/";
         return c;
     }();
     return about;

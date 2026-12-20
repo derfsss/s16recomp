@@ -107,7 +107,8 @@ std::string cover_url(const std::string& place, const std::string& name) {
     return place + (place.empty() || place.back() == '/' ? "" : "/") + url_encoded(name) + ".png";
 }
 
-Downloaded download_cover(const std::string& url, const std::filesystem::path& to, std::string& error, const JpegToPng& to_png) {
+Downloaded download_cover(const std::string& url, const std::filesystem::path& to, std::string& error, const JpegToPng& to_png,
+                          bool followed) {
     std::error_code fs_error;
     std::filesystem::create_directories(to.parent_path(), fs_error);
     std::filesystem::path part = to;
@@ -123,6 +124,19 @@ Downloaded download_cover(const std::string& url, const std::filesystem::path& t
     std::ifstream(part, std::ios::binary).read(magic, sizeof magic);
     const bool png = std::memcmp(magic, "\x89PNG\r\n\x1a\n", 8) == 0;
     const bool jpeg = std::memcmp(magic, "\xFF\xD8\xFF", 3) == 0 && to_png;
+    // (a link, as the libretro thumbnails keep a picture another game's file has: a few bytes naming that file, beside
+    // this one; followed once)
+    if (code == 0 && http == 200 && !png && !jpeg && !followed) {
+        std::string target;
+        std::getline(std::ifstream(part, std::ios::binary), target);
+        std::filesystem::remove(part, fs_error);
+        const size_t slash = url.rfind('/');
+        if (!target.empty() && target.size() < 300 && target.find('/') == std::string::npos && slash != std::string::npos &&
+            target.size() > 4 && target.compare(target.size() - 4, 4, ".png") == 0) {
+            return download_cover(url.substr(0, slash + 1) + url_encoded(target.substr(0, target.size() - 4)) + ".png", to, error,
+                                  to_png, true);
+        }
+    }
     if (code != 0 || http != 200 || !(png || jpeg)) {
         std::filesystem::remove(part, fs_error);
         if (code == 0 && (http == 404 || http == 200)) {
