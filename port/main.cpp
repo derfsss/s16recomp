@@ -13,7 +13,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <memory>
 #include <string>
+
+#ifdef __amigaos4__
+// (the stack AmigaOS starts the program with: translated routines call one another on it, up to 64 deep)
+extern "C" const char __attribute__((used)) kStackCookie[] = "$STACK:1048576";
+#endif
 
 namespace {
 
@@ -112,7 +118,9 @@ int main(int argc, char **argv) {
         fprintf(stderr, "games/%s/game.cfg: rom_board %s is not one this board knows\n", set.c_str(), roms.Config("rom_board").c_str());
         return 1;
     }
-    s16::Machine machine(roms, board);
+    // (on the heap: it is large, and AmigaOS gives a program a small stack)
+    const auto owned = std::make_unique<s16::Machine>(roms, board);
+    s16::Machine &machine = *owned;
     // (the DIP switches: game.cfg's, MAME's defaults; the command line's over them)
     machine.dsw1 = static_cast<uint8_t>(std::stoul(roms.Config("dsw1", "FF"), nullptr, 16));
     machine.dsw2 = static_cast<uint8_t>(std::stoul(roms.Config("dsw2", "FF"), nullptr, 16));
@@ -162,6 +170,7 @@ int main(int argc, char **argv) {
     Uint64 next = SDL_GetTicksNS();
     const Uint64 frameNs = static_cast<Uint64>(kFrameSeconds * 1e9);
     bool running = true;
+    Uint64 busyNs = 0; // (the time the board's frames took, for the report at the end)
     while (running) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
@@ -179,7 +188,9 @@ int main(int argc, char **argv) {
         ReadGamepad(pad, controls);
         Apply(controls, machine);
 
+        const Uint64 started = SDL_GetTicksNS();
         machine.RunFrame();
+        busyNs += SDL_GetTicksNS() - started;
         SDL_UpdateTexture(texture, nullptr, machine.picture.data(), s16::Video::kWidth * 4);
         SDL_RenderClear(renderer);
         SDL_RenderTexture(renderer, texture, nullptr, nullptr);
@@ -212,6 +223,11 @@ int main(int argc, char **argv) {
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    if (machine.frame) {
+        printf("%s: %llu frames, %.2f ms a frame on average (the board's frame is %.2f ms)%s\n", set.c_str(),
+               static_cast<unsigned long long>(machine.frame), busyNs / 1e6 / static_cast<double>(machine.frame),
+               kFrameSeconds * 1000.0, machine.mode == cps2recomp::M68K::Mode::Native ? ", translated" : ", interpreted");
+    }
     SDL_Quit();
     return 0;
 }

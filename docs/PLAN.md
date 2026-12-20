@@ -83,8 +83,10 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 - **A window.** `make window` builds `build/s16recomp` (SDL3, linked statically; on Windows from MSYS2's UCRT64
   shell, a program that needs only Windows' own DLLs): the picture scaled to the window, keyboard or gamepad, sound,
   paced to the board's 60.05 Hz. It runs Shinobi's attract mode; play by hand is still to be tried.
-- **AmigaOS 4.** `OS4_IMAGE=... tools/amigaos4/build.sh` cross-builds the same program (clib4, SDL3 linked
-  statically) as `build/amigaos4/s16recomp.stripped`. Not yet run on an Amiga.
+- **AmigaOS 4.** `OS4_IMAGE=... tools/amigaos4/build.sh [GAME]` cross-builds the same program (clib4, SDL3
+  linked statically). Shinobi, translated, runs on an X5000 (AmigaOS 4.1 FE) at full speed: 7.1 ms a frame on
+  average over 4,346 frames, where the board's frame is 16.65 ms. The program asks for a 1 MB stack (its `$STACK`
+  cookie): with AmigaOS's default it overflowed at start.
 - **Translation (Shinobi).** game.cfg's `program_map` (the mapper's settings once the game has made them) says
   where the program is; `build/headless --dump-program` writes the ROM as the 68000 sees it there, and
   `tools/recomp.py` translates it. Translated code runs only while the mapper still shows the program so (else the
