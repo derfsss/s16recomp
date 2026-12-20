@@ -139,6 +139,10 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   attract mode and ended cleanly. Average time a frame, where the board's frame is 16.65 ms: Alien Syndrome 6.4,
   Altered Beast 6.1, Aurail 6.1, Bay Route 6.4, Cotton 8.7, Dynamite Dux 7.3, E-SWAT 6.0, Flash Point 5.7, Golden
   Axe 7.1, MVP 6.7, Riot City 6.8, Ryukyu 6.1, Shinobi 6.7, Tetris 6.4, Wonder Boy III 6.7, Wrestle War 6.0 ms.
+- **The launcher on AmigaOS 4, all eighteen.** It found every set in rom/ beside it and ticked all eighteen, with
+  its files kept in user/ beside it. Passing Shot started from its page full screen and muted, upright; a coin,
+  start, a direction and a button pressed on the machine's keyboard took it into a match. Wrestle War, run alone,
+  took a coin and start into a match too (6.91 ms a frame). Everything closed cleanly.
 - **Controls.** Two players (keyboard and a gamepad each) and a fourth button (Passing Shot's). Coins, starts and
   both players tried with key presses on Windows (Shinobi, Altered Beast).
 - Next: the timing
