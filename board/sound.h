@@ -11,6 +11,10 @@
 #include <memory>
 #include <vector>
 
+namespace cps2recomp {
+class Archive;
+}
+
 namespace s16 {
 
 class Sound {
@@ -36,6 +40,8 @@ public:
     uint64_t NextEvent() const;
     std::function<void()> drq;
     std::vector<int16_t> audio;
+    // Save states (cpu/state.h)
+    void Serialize(cps2recomp::Archive &ar);
 
 private:
     struct Chips;

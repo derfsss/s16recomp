@@ -4,7 +4,7 @@
 //   headless <set> <folder> <frame>[,<frame>...] [--rom <folder or archive>] [--dsw1 XX] [--dsw2 XX] [--inputs <file>]
 //            [--auto <seed>]
 //            [--wav <file>] [--log-mapper] [--log-open-bus] [--mode interpreter|blocks|native|check]
-//            [--record-entries <file>] [--dump-program <file>]
+//            [--record-entries <file>] [--dump-program <file>] [--state-test <frame>]
 // <folder> "-": nothing saved (a run for its other outputs).
 // --rom: the set's folder or archive (.zip, .7z; a merged set's too), in place of rom/<set>/.
 // --inputs: lines "<frame> <SERVICE> <P1> <P2>" (hex, active low): from the end of that frame on, those inputs, as
@@ -16,7 +16,10 @@
 // --log-open-bus: the instructions that read the open bus (run with the interpreter: for game.cfg's interpret).
 // --record-entries: adds the places the code reached that the translator could not follow to the file.
 // --dump-program: writes the program as game.cfg's program_map shows it (what tools/recomp.py translates).
+// --state-test: a save state kept at that frame; at the last frame the board's state is noted, the state loaded, the same
+// frames run again, and the two compared (they must be the same, byte for byte). Not with --auto.
 #include "../board/machine.h"
+#include "../cpu/state.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -85,6 +88,7 @@ int main(int argc, char **argv) {
     std::map<uint64_t, Inputs> inputs;
     std::string wavPath, entriesPath, programPath;
     long autoSeed = -1;
+    long long stateTest = -1;
     bool logOpenBus = false;
     if (!roms.Config("program_map").empty() && !machine.SetProgramMap(roms.Config("program_map"))) {
         fprintf(stderr, "games/%s/game.cfg: program_map is not eight words\n", set.c_str());
@@ -121,6 +125,8 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--record-entries") && i + 1 < argc) {
             entriesPath = argv[++i];
             machine.cpu.recording = true;
+        } else if (!strcmp(argv[i], "--state-test") && i + 1 < argc) {
+            stateTest = strtoll(argv[++i], nullptr, 10);
         } else if (!strcmp(argv[i], "--dump-program") && i + 1 < argc) {
             programPath = argv[++i];
         } else if (!strcmp(argv[i], "--mode") && i + 1 < argc) {
@@ -193,7 +199,18 @@ int main(int argc, char **argv) {
         machine.soundCpu.Nmi();
     };
     const uint64_t last = *frames.rbegin();
+    std::vector<uint8_t> kept;
+    auto whole = [&] {
+        std::vector<uint8_t> data;
+        cps2recomp::Archive ar(data, true);
+        machine.Serialize(ar);
+        return data;
+    };
+    for (int pass = 0; pass < (stateTest >= 0 ? 2 : 1); pass++) {
     while (machine.frame < last) {
+        if (stateTest >= 0 && pass == 0 && machine.frame == static_cast<uint64_t>(stateTest)) {
+            kept = whole();
+        }
         machine.RunFrame([&] {
             const uint64_t n = machine.frame + 1; // (MAME counts the frame ending here as 1)
             if (autoSeed >= 0) {
@@ -225,6 +242,37 @@ int main(int argc, char **argv) {
             }
             fclose(f);
         });
+    }
+    if (stateTest >= 0 && pass == 0) {
+        if (kept.empty()) {
+            fprintf(stderr, "--state-test: frame %lld was never reached\n", stateTest);
+            return 1;
+        }
+        const std::vector<uint8_t> first = whole();
+        cps2recomp::Archive ar(kept, false);
+        machine.Serialize(ar);
+        if (!ar.Ok() || !ar.AtEnd()) {
+            fprintf(stderr, "--state-test: the state did not read back\n");
+            return 1;
+        }
+        // (the second pass ends where the first did; then compared)
+        while (machine.frame < last) {
+            machine.RunFrame();
+        }
+        const std::vector<uint8_t> second = whole();
+        size_t at = 0;
+        while (at < first.size() && at < second.size() && first[at] == second[at]) {
+            at++;
+        }
+        if (first.size() == second.size() && at == first.size()) {
+            fprintf(stderr, "state test: frame %lld to %llu again from the state: the same (%zu bytes)\n", stateTest,
+                    static_cast<unsigned long long>(last), first.size());
+        } else {
+            fprintf(stderr, "state test: DIFFERENT at byte %zu of %zu\n", at, first.size());
+            return 1;
+        }
+        break;
+    }
     }
     if (!wavPath.empty()) {
         const std::vector<int16_t> &audio = machine.sound.audio;

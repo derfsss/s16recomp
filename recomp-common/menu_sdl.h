@@ -92,19 +92,19 @@ inline unsigned MenuHeld(const bool *keys, SDL_Gamepad *const *pads, int count) 
     const SDL_GamepadButton backButton = confirmEast ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST;
     unsigned held = 0;
     if (keys) {
-        held |= keys[SDL_SCANCODE_UP] ? kMenuUp : 0;
-        held |= keys[SDL_SCANCODE_DOWN] ? kMenuDown : 0;
-        held |= keys[SDL_SCANCODE_LEFT] ? kMenuLeft : 0;
-        held |= keys[SDL_SCANCODE_RIGHT] ? kMenuRight : 0;
+        held |= keys[SDL_SCANCODE_UP] ? unsigned(kMenuUp) : 0u;
+        held |= keys[SDL_SCANCODE_DOWN] ? unsigned(kMenuDown) : 0u;
+        held |= keys[SDL_SCANCODE_LEFT] ? unsigned(kMenuLeft) : 0u;
+        held |= keys[SDL_SCANCODE_RIGHT] ? unsigned(kMenuRight) : 0u;
         // (Alt+Enter is full screen, not Confirm)
         held |= keys[SDL_SCANCODE_SPACE] || keys[SDL_SCANCODE_KP_ENTER] || (keys[SDL_SCANCODE_RETURN] && !(SDL_GetModState() & SDL_KMOD_ALT))
-                    ? kMenuConfirm
-                    : 0;
-        held |= keys[SDL_SCANCODE_BACKSPACE] ? kMenuBack : 0;
-        held |= keys[SDL_SCANCODE_Q] ? kMenuTabPrev : 0;
-        held |= keys[SDL_SCANCODE_E] ? kMenuTabNext : 0;
-        held |= keys[SDL_SCANCODE_DELETE] ? kMenuDefault : 0;
-        held |= keys[SDL_SCANCODE_H] ? kMenuHotkey : 0;
+                    ? unsigned(kMenuConfirm)
+                    : 0u;
+        held |= keys[SDL_SCANCODE_BACKSPACE] ? unsigned(kMenuBack) : 0u;
+        held |= keys[SDL_SCANCODE_Q] ? unsigned(kMenuTabPrev) : 0u;
+        held |= keys[SDL_SCANCODE_E] ? unsigned(kMenuTabNext) : 0u;
+        held |= keys[SDL_SCANCODE_DELETE] ? unsigned(kMenuDefault) : 0u;
+        held |= keys[SDL_SCANCODE_H] ? unsigned(kMenuHotkey) : 0u;
     }
     constexpr Sint16 kTilt = 16384; // (half way)
     for (int i = 0; i < count; i++) {
@@ -113,16 +113,16 @@ inline unsigned MenuHeld(const bool *keys, SDL_Gamepad *const *pads, int count) 
             continue;
         }
         const Sint16 x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);
-        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP) || y < -kTilt ? kMenuUp : 0;
-        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) || y > kTilt ? kMenuDown : 0;
-        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -kTilt ? kMenuLeft : 0;
-        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > kTilt ? kMenuRight : 0;
-        held |= SDL_GetGamepadButton(pad, confirmButton) ? kMenuConfirm : 0;
-        held |= SDL_GetGamepadButton(pad, backButton) ? kMenuBack : 0;
-        held |= shoulderTabs && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? kMenuTabPrev : 0;
-        held |= shoulderTabs && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? kMenuTabNext : 0;
-        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST) ? kMenuDefault : 0;
-        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH) ? kMenuHotkey : 0;
+        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP) || y < -kTilt ? unsigned(kMenuUp) : 0u;
+        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) || y > kTilt ? unsigned(kMenuDown) : 0u;
+        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -kTilt ? unsigned(kMenuLeft) : 0u;
+        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > kTilt ? unsigned(kMenuRight) : 0u;
+        held |= SDL_GetGamepadButton(pad, confirmButton) ? unsigned(kMenuConfirm) : 0u;
+        held |= SDL_GetGamepadButton(pad, backButton) ? unsigned(kMenuBack) : 0u;
+        held |= shoulderTabs && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? unsigned(kMenuTabPrev) : 0u;
+        held |= shoulderTabs && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? unsigned(kMenuTabNext) : 0u;
+        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST) ? unsigned(kMenuDefault) : 0u;
+        held |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH) ? unsigned(kMenuHotkey) : 0u;
     }
     return held;
 }

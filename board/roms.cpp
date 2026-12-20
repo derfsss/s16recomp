@@ -66,6 +66,26 @@ bool LoadRoms(const std::string &gamesDir, const std::string &romDir, const std:
     return LoadRomsFrom(cfg, list, romDir, set, roms, missingFiles);
 }
 
+void ParseConfig(const std::string &cfgText, std::map<std::string, std::string> &config) {
+    std::istringstream cfg(cfgText);
+    std::string line;
+    while (std::getline(cfg, line)) {
+        if (const size_t hash = line.find_first_not_of(" \t"); hash != std::string::npos && line[hash] == '#') {
+            continue; // (a comment; a value may have a # in it)
+        }
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) {
+            continue;
+        }
+        auto trim = [](std::string t) {
+            t.erase(0, t.find_first_not_of(" \t\r"));
+            t.erase(t.find_last_not_of(" \t\r") + 1);
+            return t;
+        };
+        config[trim(line.substr(0, eq))] = trim(line.substr(eq + 1));
+    }
+}
+
 bool LoadRomsFrom(const std::string &cfgText, const std::string &listText, const std::string &romDir, const std::string &set,
                   Roms &roms, std::vector<std::string> *missingFiles) {
     roms.set = set;
@@ -73,25 +93,10 @@ bool LoadRomsFrom(const std::string &cfgText, const std::string &listText, const
         {"maincpu", &roms.maincpu}, {"tiles", &roms.tiles}, {"sprites", &roms.sprites}, {"soundcpu", &roms.soundcpu}};
 
     // the region sizes, from game.cfg
-    {
-        std::istringstream cfg(cfgText);
-        std::string line;
-        while (std::getline(cfg, line)) {
-            line = line.substr(0, line.find('#'));
-            const size_t eq = line.find('=');
-            if (eq == std::string::npos) {
-                continue;
-            }
-            auto trim = [](std::string t) {
-                t.erase(0, t.find_first_not_of(" \t\r"));
-                t.erase(t.find_last_not_of(" \t\r") + 1);
-                return t;
-            };
-            const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
-            roms.config[key] = value;
-            if (regions.count(key)) {
-                regions[key]->assign(std::stoul(value, nullptr, 16), 0xFF);
-            }
+    ParseConfig(cfgText, roms.config);
+    for (const auto &[key, region] : regions) {
+        if (roms.config.count(key)) {
+            region->assign(std::stoul(roms.config[key], nullptr, 16), 0xFF);
         }
     }
 

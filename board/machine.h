@@ -39,6 +39,8 @@ public:
     // One frame: the 224 lines, then the picture drawn from the RAM as it is there (where MAME's frame ends), then
     // `atVblank`, then the vertical blank with its interrupt
     void RunFrame(const std::function<void()> &atVblank = {});
+    // Save states (cpu/state.h): the whole board between frames; the mapper's regions made again from its registers
+    void Serialize(cps2recomp::Archive &ar);
 
     // The board's RAM, big-endian words as the 68000 sees them
     std::vector<uint8_t> workRam, tileRam, textRam, spriteRam, paletteRam;

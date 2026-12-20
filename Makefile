@@ -113,12 +113,18 @@ ifneq ($(MSYSTEM),)
 WINDOW_LDFLAGS ?= -static -mwindows
 endif
 
+# (the in-game menu and the settings: recomp-common's, which keeps UTF-8 paths with std::filesystem::u8path, deprecated
+# in C++20 but still the way to them)
+FRONTEND_FLAGS := -Wno-deprecated-declarations
+FRONTEND := recomp-common/menu.cpp recomp-common/settings.cpp
+FRONTEND_H := port/controls.h recomp-common/menu.h recomp-common/settings.h recomp-common/state_slots.h assets/icon/icon_png.h
+
 ifeq ($(GAME),)
 window: $(BUILD)/s16recomp
 
-$(BUILD)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) runtime/no_blocks.cpp
+$(BUILD)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) $(FRONTEND) $(FRONTEND_H) runtime/no_blocks.cpp
 	@mkdir -p $(BUILD)
-	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) runtime/no_blocks.cpp $(ARCHIVE) $(WINDOW_LDFLAGS) $(SDL_LIBS) $(ZLIB_LIBS)
+	$(CXX) $(CXXFLAGS) $(FRONTEND_FLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp $(FRONTEND) $(MACHINE) runtime/no_blocks.cpp $(ARCHIVE) $(WINDOW_LDFLAGS) $(SDL_LIBS) $(ZLIB_LIBS)
 else
 window: $(BUILD)/$(GAME)/s16recomp
 
@@ -127,9 +133,9 @@ $(BUILD)/$(GAME)/game_files.h: games/$(GAME)/game.cfg games/$(GAME)/roms.txt too
 	@mkdir -p $(BUILD)/$(GAME)
 	python3 tools/gamecfg.py --embed $@ $(GAME)
 
-$(BUILD)/$(GAME)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) $(GEN)/native_table.cpp $(BUILD)/$(GAME)/game_files.h
+$(BUILD)/$(GAME)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) $(FRONTEND) $(FRONTEND_H) $(GEN)/native_table.cpp $(BUILD)/$(GAME)/game_files.h
 	@mkdir -p $(BUILD)/$(GAME)
-	$(CXX) $(GAME_CXXFLAGS) -I$(BUILD)/$(GAME) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) $(GEN)/native_*.cpp $(ARCHIVE) $(WINDOW_LDFLAGS) $(SDL_LIBS) $(ZLIB_LIBS)
+	$(CXX) $(GAME_CXXFLAGS) $(FRONTEND_FLAGS) -I$(BUILD)/$(GAME) $(SDL_CFLAGS) -o $@ port/main.cpp $(FRONTEND) $(MACHINE) $(GEN)/native_*.cpp $(ARCHIVE) $(WINDOW_LDFLAGS) $(SDL_LIBS) $(ZLIB_LIBS)
 endif
 
 .PHONY: window

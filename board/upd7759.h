@@ -43,6 +43,10 @@ public:
     int16_t Sample() const {
         return m_state == kIdle ? 0 : m_sample;
     }
+    // (save states: the chip is plain values, kept whole)
+    template <typename Ar> void Serialize(Ar &ar) {
+        ar.Pod(*this);
+    }
 
 private:
     enum : int8_t {

@@ -37,6 +37,16 @@ public:
     bool flip = false;         // (not drawn flipped yet)
     uint8_t spriteBank[16];    // the ROM board's: which ROM bank each of the sprites' 16 bank numbers takes
     uint8_t tileBank[2] = {0, 1};
+    // Save states (cpu/state.h): the latched registers and the banks; the rest is made again each frame
+    template <typename Ar> void Serialize(Ar &ar) {
+        ar.Pod(displayEnable);
+        ar.Pod(flip);
+        ar.Pod(spriteBank);
+        ar.Pod(tileBank);
+        ar.Pod(m_latchedPages);
+        ar.Pod(m_latchedY);
+        ar.Pod(m_latchedX);
+    }
 
 private:
     void DrawLayer(const Ram &ram, int which, bool opaque, const uint8_t (&mark)[2]);

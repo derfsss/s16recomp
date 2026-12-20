@@ -2,6 +2,8 @@
 // The mapper and the board follow MAME's 315_5195.cpp and segas16b.cpp (Aaron Giles; BSD-3-Clause): see machine.h.
 #include "machine.h"
 
+#include "../cpu/state.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -491,5 +493,33 @@ void Machine::RunFrame(const std::function<void()> &atVblank) {
     frame++;
 }
 
+
+void Machine::Serialize(cps2recomp::Archive &ar) {
+    ar.Mark(0x53313642); // "S16B"
+    ar.Vec(workRam);
+    ar.Vec(tileRam);
+    ar.Vec(textRam);
+    ar.Vec(spriteRam);
+    ar.Vec(paletteRam);
+    ar.Vec(picture);
+    ar.Pod(m_regs);
+    ar.Pod(m_toSound);
+    ar.Pod(m_fromSound);
+    ar.Pod(m_soundIrq);
+    ar.Pod(m_irqFromMapper);
+    ar.Pod(m_vblankIrq);
+    ar.Pod(m_soundRam);
+    ar.Pod(m_soundBank);
+    ar.Pod(m_mainCycles);
+    ar.Pod(m_soundCycles);
+    ar.Pod(frame);
+    cpu.Serialize(ar);
+    soundCpu.Serialize(ar);
+    video.Serialize(ar);
+    sound.Serialize(ar);
+    if (!ar.Saving() && ar.Ok()) {
+        Remap();
+    }
+}
 
 } // namespace s16

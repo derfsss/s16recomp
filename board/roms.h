@@ -21,6 +21,9 @@ struct Roms {
     }
 };
 
+// game.cfg's "key = value" lines (a line starting with # a comment)
+void ParseConfig(const std::string &cfgText, std::map<std::string, std::string> &config);
+
 // Loads the set from `romDir` by the list in `gamesDir`/<set>/roms.txt: a folder of its files (found by name) or an
 // archive (.zip, .7z, .rar; found by CRC32, so a merged set's archive does as well). Returns false, with a message on
 // stderr, when a file is missing or the wrong size; `missingFiles`, if given, gets the names of those not found.

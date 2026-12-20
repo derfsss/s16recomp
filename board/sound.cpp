@@ -3,6 +3,7 @@
 // of the OKI.
 #include "sound.h"
 
+#include "../cpu/state.h"
 #include "../third_party/ymfm_opm.h"
 
 #include <algorithm>
@@ -145,6 +146,30 @@ void Sound::RunTo(uint64_t now) {
             c.outCount++;
         }
     }
+}
+
+// The YM2151 as ymfm keeps it, the uPD7759, and the timing (as cps2recomp's Cps1Sound::Serialize)
+void Sound::Serialize(cps2recomp::Archive &ar) {
+    ar.Mark(0x53313653); // "S16S"
+    std::vector<uint8_t> chip;
+    if (ar.Saving()) {
+        ymfm::ymfm_saved_state state(chip, true);
+        m->ym.save_restore(state);
+    }
+    ar.Vec(chip);
+    if (!ar.Saving() && ar.Ok()) {
+        ymfm::ymfm_saved_state state(chip, false);
+        m->ym.save_restore(state);
+    }
+    m->upd.Serialize(ar);
+    ar.Pod(m->now);
+    ar.Pod(m->timerAt);
+    ar.Pod(m->ymAt);
+    ar.Pod(m->updAt16);
+    ar.Pod(m->outCount);
+    ar.Pod(m->ymSum);
+    ar.Pod(m->ymCount);
+    ar.Pod(m->ymLast);
 }
 
 } // namespace s16
