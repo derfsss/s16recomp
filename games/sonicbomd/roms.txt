@@ -1,0 +1,20 @@
+# sonicbomd: from MAME's ROM_START( sonicbomd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   010000   089158ef  bootleg_epr-11342.a4
+maincpu    000001   odd    010000   253cbd27  bootleg_epr-11340.a1
+maincpu    020000   even   010000   edfeb7d4  epr-11343.a5
+maincpu    020001   odd    010000   0338f771  epr-11341.a2
+tiles      000000   whole  010000   59a9f940  opr-11344.b9
+tiles      010000   whole  010000   b44c068b  opr-11345.b10
+tiles      020000   whole  010000   e5ada66c  opr-11346.b11
+sprites    000001   odd    010000   525ba1df  opr-11350.b1
+sprites    000000   even   010000   793fa3ac  opr-11354.b5
+sprites    020001   odd    010000   63b1f1ca  opr-11351.b2
+sprites    020000   even   010000   fe0fa332  opr-11355.b6
+sprites    040001   odd    010000   047fa4b0  opr-11352.b3
+sprites    040000   even   010000   aea3c39d  opr-11356.b7
+sprites    060001   odd    010000   4e0791f8  opr-11353.b4
+sprites    060000   even   010000   a7c5ea41  opr-11357.b8
+soundcpu   000000   whole  008000   b41f0ced  epr-11347.a7
+soundcpu   010000   whole  008000   89924588  epr-11348.a8
+soundcpu   020000   whole  008000   8e4b6204  epr-11349.a9

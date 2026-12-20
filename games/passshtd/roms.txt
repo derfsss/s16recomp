@@ -1,0 +1,18 @@
+# passshtd: from MAME's ROM_START( passshtd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   010000   f009c017  bootleg_epr-11871.a4
+maincpu    000001   odd    010000   9cd5f12f  bootleg_epr-11870.a1
+tiles      000000   whole  010000   d31c0b6c  opr-11854.b9
+tiles      010000   whole  010000   b78762b4  opr-11855.b10
+tiles      020000   whole  010000   ea49f666  opr-11856.b11
+sprites    000001   odd    010000   b6e94727  opr-11862.b1
+sprites    000000   even   010000   17e8d5d5  opr-11865.b5
+sprites    020001   odd    010000   3e670098  opr-11863.b2
+sprites    020000   even   010000   50eb71cc  opr-11866.b6
+sprites    040001   odd    010000   05733ca8  opr-11864.b3
+sprites    040000   even   010000   81e49697  opr-11867.b7
+soundcpu   000000   whole  008000   789edc06  epr-11857.a7
+soundcpu   010000   whole  008000   08ab0018  epr-11858.a8
+soundcpu   020000   whole  008000   8673e01b  epr-11859.a9
+soundcpu   030000   whole  008000   10263746  epr-11860.a10
+soundcpu   040000   whole  008000   38b54a71  epr-11861.a11

@@ -4,9 +4,9 @@ Native PC and AmigaOS 4 ports of Sega System 16B arcade games, made by static re
 program is translated into C++ and built into the port, with the board (memory mapper, tile and sprite video,
 YM2151 and uPD7759 sound on a Z80) run alongside it.
 
-> **Early work.** Sixteen games run in the interpreter, with sound, nearly all of them the same as MAME frame for
+> **Early work.** Eighteen games run in the interpreter, with sound, nearly all of them the same as MAME frame for
 > frame in the tests so far, among them *Shinobi*, *Altered Beast*, *Golden Axe*, *Aurail*, *E-SWAT* and *Tetris*.
-> All sixteen also run as translated code, on a PC and on AmigaOS 4 (an X5000 at full speed), and a launcher
+> All of them also run as translated code, on a PC and on AmigaOS 4 (an X5000 at full speed), and a launcher
 > finds the player's sets and starts them. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
 
 ## Trying it
@@ -25,8 +25,8 @@ build/shinobi5/s16recomp --rom /path/to/shinobi.zip
 shinobi5), or a folder of its files. Without it the program looks in `rom/<set>/` beside itself. `make window`
 alone builds `build/s16recomp`, which runs any set in `games/` in the interpreter.
 
-Keys: arrows; Z, X and C (or left Ctrl, left Alt and Space) the three buttons; 5 a coin; 1 start; Esc to quit. A
-gamepad works too.
+Keys: arrows; Z, X, C and V (or left Ctrl, left Alt, Space and left Shift) the buttons; 5 a coin; 1 start; Esc to
+quit. Player 2: R, F, D and G to move, A, S, Q and W, 6 and 2. A gamepad for each player works too.
 
 ### The launcher
 

@@ -5,8 +5,9 @@
 // with one game's translated code has that game's game.cfg and roms.txt built in; any other set's are read from games/.
 // (--settings FILE and --list-features are the launcher's: nothing in the one is this program's yet, and it has no
 // features to list.)
-// Keys: arrows; Z, X, C (or left Ctrl, left Alt, Space) the three buttons; 5 a coin, 1 start; F2 the test switch;
-// Esc to quit. A gamepad: the stick or pad, West/South/East the buttons, Back a coin, Start start.
+// Keys: arrows; Z, X, C, V (or left Ctrl, left Alt, Space, left Shift) the buttons; 5 a coin, 1 start; F2 the test
+// switch; Esc to quit. Player 2: R F D G, A S Q W, 6 and 2. A gamepad each: the stick or pad, West/South/East/North
+// the buttons, Back a coin, Start start.
 #ifdef S16_GAME
 #include "game_files.h" // (tools/gamecfg.py --embed: the game's game.cfg and roms.txt)
 #endif
@@ -34,24 +35,38 @@ namespace {
 constexpr double kFrameSeconds = 400.0 * 262.0 / (25174800.0 / 4.0);
 
 struct Controls {
-    bool up = false, down = false, left = false, right = false, b1 = false, b2 = false, b3 = false;
+    bool up = false, down = false, left = false, right = false, b1 = false, b2 = false, b3 = false, b4 = false;
     bool coin = false, start = false, test = false;
 };
 
-void ReadKeyboard(Controls &c) {
+// The keys, as MAME has them: player 1 the arrows, Z X C V (or left Ctrl, left Alt, Space, left Shift), 5 a coin, 1
+// start; player 2 R F D G for up, down, left and right, A S Q W, 6 a coin, 2 start; F2 the test switch
+void ReadKeyboard(Controls c[2]) {
     const bool *k = SDL_GetKeyboardState(nullptr);
-    c.up |= k[SDL_SCANCODE_UP];
-    c.down |= k[SDL_SCANCODE_DOWN];
-    c.left |= k[SDL_SCANCODE_LEFT];
-    c.right |= k[SDL_SCANCODE_RIGHT];
-    c.b1 |= k[SDL_SCANCODE_Z] || k[SDL_SCANCODE_LCTRL];
-    c.b2 |= k[SDL_SCANCODE_X] || k[SDL_SCANCODE_LALT];
-    c.b3 |= k[SDL_SCANCODE_C] || k[SDL_SCANCODE_SPACE];
-    c.coin |= k[SDL_SCANCODE_5];
-    c.start |= k[SDL_SCANCODE_1];
-    c.test |= k[SDL_SCANCODE_F2];
+    c[0].up |= k[SDL_SCANCODE_UP];
+    c[0].down |= k[SDL_SCANCODE_DOWN];
+    c[0].left |= k[SDL_SCANCODE_LEFT];
+    c[0].right |= k[SDL_SCANCODE_RIGHT];
+    c[0].b1 |= k[SDL_SCANCODE_Z] || k[SDL_SCANCODE_LCTRL];
+    c[0].b2 |= k[SDL_SCANCODE_X] || k[SDL_SCANCODE_LALT];
+    c[0].b3 |= k[SDL_SCANCODE_C] || k[SDL_SCANCODE_SPACE];
+    c[0].b4 |= k[SDL_SCANCODE_V] || k[SDL_SCANCODE_LSHIFT];
+    c[0].coin |= k[SDL_SCANCODE_5];
+    c[0].start |= k[SDL_SCANCODE_1];
+    c[0].test |= k[SDL_SCANCODE_F2];
+    c[1].up |= k[SDL_SCANCODE_R];
+    c[1].down |= k[SDL_SCANCODE_F];
+    c[1].left |= k[SDL_SCANCODE_D];
+    c[1].right |= k[SDL_SCANCODE_G];
+    c[1].b1 |= k[SDL_SCANCODE_A];
+    c[1].b2 |= k[SDL_SCANCODE_S];
+    c[1].b3 |= k[SDL_SCANCODE_Q];
+    c[1].b4 |= k[SDL_SCANCODE_W];
+    c[1].coin |= k[SDL_SCANCODE_6];
+    c[1].start |= k[SDL_SCANCODE_2];
 }
 
+// A gamepad: the stick or pad, West, South, East and North the four buttons, Back a coin, Start start
 void ReadGamepad(SDL_Gamepad *pad, Controls &c) {
     if (!pad) {
         return;
@@ -65,26 +80,37 @@ void ReadGamepad(SDL_Gamepad *pad, Controls &c) {
     c.b1 |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST);
     c.b2 |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
     c.b3 |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST);
+    c.b4 |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH);
     c.coin |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK);
     c.start |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START);
 }
 
-// The board's inputs, active low (MAME's system16b_generic): SERVICE 01 coin 1, 04 test, 10 start 1;
-// P1 01 button 3, 02 button 1, 04 button 2, 10 down, 20 up, 40 right, 80 left
-void Apply(const Controls &c, s16::Machine &m) {
-    uint8_t service = 0xFF, p1 = 0xFF;
-    if (c.coin) service &= ~0x01;
-    if (c.test) service &= ~0x04;
-    if (c.start) service &= ~0x10;
-    if (c.b3) p1 &= ~0x01;
-    if (c.b1) p1 &= ~0x02;
-    if (c.b2) p1 &= ~0x04;
-    if (c.down && !c.up) p1 &= ~0x10;
-    if (c.up && !c.down) p1 &= ~0x20;
-    if (c.right && !c.left) p1 &= ~0x40;
-    if (c.left && !c.right) p1 &= ~0x80;
+// The board's inputs, active low (MAME's system16b_generic): SERVICE 01 coin 1, 02 coin 2, 04 test, 10 start 1,
+// 20 start 2; each player's 01 button 3, 02 button 1, 04 button 2, 08 button 4 (the games that have one), 10 down,
+// 20 up, 40 right, 80 left
+uint8_t PlayerByte(const Controls &c) {
+    uint8_t p = 0xFF;
+    if (c.b3) p &= ~0x01;
+    if (c.b1) p &= ~0x02;
+    if (c.b2) p &= ~0x04;
+    if (c.b4) p &= ~0x08;
+    if (c.down && !c.up) p &= ~0x10;
+    if (c.up && !c.down) p &= ~0x20;
+    if (c.right && !c.left) p &= ~0x40;
+    if (c.left && !c.right) p &= ~0x80;
+    return p;
+}
+
+void Apply(const Controls c[2], s16::Machine &m) {
+    uint8_t service = 0xFF;
+    if (c[0].coin) service &= ~0x01;
+    if (c[1].coin) service &= ~0x02;
+    if (c[0].test) service &= ~0x04;
+    if (c[0].start) service &= ~0x10;
+    if (c[1].start) service &= ~0x20;
     m.service = service;
-    m.player1 = p1;
+    m.player1 = PlayerByte(c[0]);
+    m.player2 = PlayerByte(c[1]);
 }
 
 } // namespace
@@ -200,7 +226,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "no sound: %s\n", SDL_GetError());
     }
 
-    SDL_Gamepad *pad = nullptr;
+    SDL_Gamepad *pads[2] = {nullptr, nullptr}; // (the first gamepad player 1's, the second player 2's)
     Uint64 next = SDL_GetTicksNS();
     const Uint64 frameNs = static_cast<Uint64>(kFrameSeconds * 1e9);
     bool running = true;
@@ -210,16 +236,26 @@ int main(int argc, char **argv) {
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT || (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE)) {
                 running = false;
-            } else if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) {
-                pad = SDL_OpenGamepad(e.gdevice.which);
-            } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which) {
-                SDL_CloseGamepad(pad);
-                pad = nullptr;
+            } else if (e.type == SDL_EVENT_GAMEPAD_ADDED) {
+                for (SDL_Gamepad *&pad : pads) {
+                    if (!pad) {
+                        pad = SDL_OpenGamepad(e.gdevice.which);
+                        break;
+                    }
+                }
+            } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
+                for (SDL_Gamepad *&pad : pads) {
+                    if (pad && SDL_GetGamepadID(pad) == e.gdevice.which) {
+                        SDL_CloseGamepad(pad);
+                        pad = nullptr;
+                    }
+                }
             }
         }
-        Controls controls;
+        Controls controls[2];
         ReadKeyboard(controls);
-        ReadGamepad(pad, controls);
+        ReadGamepad(pads[0], controls[0]);
+        ReadGamepad(pads[1], controls[1]);
         Apply(controls, machine);
 
         const Uint64 started = SDL_GetTicksNS();
@@ -260,8 +296,10 @@ int main(int argc, char **argv) {
             next = now; // (far behind: start counting again rather than run fast to catch up)
         }
     }
-    if (pad) {
-        SDL_CloseGamepad(pad);
+    for (SDL_Gamepad *pad : pads) {
+        if (pad) {
+            SDL_CloseGamepad(pad);
+        }
     }
     if (audio) {
         SDL_DestroyAudioStream(audio);

@@ -19,7 +19,9 @@
 | `fpoint1d` | Flash Point (set 1, Japan) | 171-5704 | everything the same |
 | `ryukyud` | RyuKyu (Japan) | 171-5704 | pictures and video RAM the same; a table of random numbers in work RAM differs (its seed) |
 | `riotcity` | Riot City (Japan) | 171-5704 | the same to 1200; two or three frames behind around 2400 |
-| `wrestwar1d` | Wrestle War (set 1, Japan) | 171-5704 | RAM close; on a monitor stood on end, which the port doesn't turn yet |
+| `wrestwar1d` | Wrestle War (set 1, Japan) | 171-5704 | RAM close (MAME's pictures are turned, so only RAM is compared) |
+| `sonicbomd` | Sonic Boom | 171-5358 | RAM the same (pictures turned) |
+| `passshtd` | Passing Shot (World, 2 Players) | 171-5358 | video RAM the same; a few stack words differ (pictures turned) |
 
 The `*d` sets hold the program as the board's FD1094 deciphers it, so the plain board runs them; MAME files them
 under "bootleg". Riot City's set has one program ROM marked as a bad dump in MAME; it runs as MAME runs it.
@@ -30,8 +32,9 @@ stack words differ. Both point at the 68000's cycle counts against MAME's.
 Unclaimed reads (the mapper's unused registers, unknown I/O) give the word on the data bus, the next instruction's,
 as MAME's open bus does: Cotton tests such a bit.
 
-Later: the 171-5797 board (its multiplier and comparator: Golden Axe set 1, Dunk Dream), Time Scanner, Passing Shot
-and SDI (their own controls), the FD1089 sets and the 8751 ones.
+Later: the 171-5797 board (its multiplier and comparator: Golden Axe set 1, Dunk Dream), Time Scanner and SDI and
+Bullet and Action Fighter (their own controls: flippers, trackballs, two sticks a player, an analog wheel), the
+FD1089 sets and the 8751 ones.
 
 `tools/mamerom.py` writes a set's `roms.txt` from its `ROM_START` block in MAME's driver; `tools/mame_dump.lua`
 writes the DIP switches MAME runs with (game.cfg's `dsw1`, `dsw2`).
@@ -64,7 +67,7 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
    the tile, sprite and palette RAM at set frames (the CPU, the mapper and the interrupts), then the pictures (the
    renderer). A picture that differs alone cannot say which side is wrong.
 2. **Sound**, checked against MAME's WAV output.
-3. **Translation**: explore, then the block check against the interpreter. All sixteen games done.
+3. **Translation**: explore, then the block check against the interpreter. All eighteen games done.
 4. **A window and controls**, then the launcher, then the AmigaOS build.
 
 ## Where it stands
@@ -98,7 +101,7 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   picture and the sound are most of it now.
 - An instruction that reads the open bus (Cotton's) needs the PC, which translated code does not keep: game.cfg's
   `interpret` leaves such instructions to the interpreter (`build/headless --log-open-bus` finds them).
-- **Translation (all sixteen).** Each game explored with made-up play until a round found nothing new, then
+- **Translation (all eighteen).** Each game explored with made-up play until a round found nothing new, then
   checked block by block against the interpreter over 8,000 frames of play:
 
   | Set | Entries | Left to the interpreter (8,000 frames) | Blocks checked, all the same |
@@ -119,6 +122,8 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   | tetris2d | 80 | 29 | 1.7 million |
   | wb33d | 689 | 45 | 31.8 million |
   | wrestwar1d | 552 | 38 | 8.1 million |
+  | sonicbomd | 296 | 15 | 51.0 million |
+  | passshtd | 399 | 26 | 40.1 million |
 
   Golden Axe moves one of its program's regions now and then, and runs in the interpreter while it is moved: hence
   its count. Cotton has three instructions that read the open bus (its `interpret` line); no other game has any.
@@ -129,11 +134,13 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 - The games read `.zip` and `.7z` sets (recomp-common's archive reader), finding each file by its CRC32: all
   sixteen run the same from MAME's merged zips as from folders.
 - Wrestle War (game.cfg's `rotate = 270`) is shown turned, in a portrait window.
-- **All sixteen on AmigaOS 4.** Each game's program, built with its translated code, run on an X5000 from MAME's
+- **The first sixteen on AmigaOS 4.** Each game's program, built with its translated code, run on an X5000 from MAME's
   merged zip for about 18 seconds of attract mode and closed through its window. Every one ran translated, drew its
   attract mode and ended cleanly. Average time a frame, where the board's frame is 16.65 ms: Alien Syndrome 6.4,
   Altered Beast 6.1, Aurail 6.1, Bay Route 6.4, Cotton 8.7, Dynamite Dux 7.3, E-SWAT 6.0, Flash Point 5.7, Golden
   Axe 7.1, MVP 6.7, Riot City 6.8, Ryukyu 6.1, Shinobi 6.7, Tetris 6.4, Wonder Boy III 6.7, Wrestle War 6.0 ms.
+- **Controls.** Two players (keyboard and a gamepad each) and a fourth button (Passing Shot's). Coins, starts and
+  both players tried with key presses on Windows (Shinobi, Altered Beast).
 - Next: the timing
   slips (the 68000's cycle counts); sound against MAME.
 

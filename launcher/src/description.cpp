@@ -165,9 +165,11 @@ launcher::Description describe_game(const GameInfo &game) {
     d.arguments = [&game](const launcher::Launch &launch) { return arguments_of(game, launch); };
     d.display = {{"fullscreen", "Full screen", "The game fills the screen. Off: a window.", false, nullptr}};
     d.controls_heading = "WHILE PLAYING";
-    d.controls = {{"Keys", "Arrows: move   Z, X, C (or Ctrl, Alt, Space): the buttons   5: coin   1: start   F2: the operator's test switch   "
-                           "Esc: quit"},
-                  {"Gamepad", "D-pad or left stick: move   West, South, East: the buttons   Back: coin   Start: start"}};
+    d.controls = {{"Player 1", "Arrows: move   Z, X, C, V (or Ctrl, Alt, Space, Shift): the buttons   5: coin   1: start"},
+                  {"Player 2", "R, F, D, G: up, down, left, right   A, S, Q, W: the buttons   6: coin   2: start"},
+                  {"Gamepads", "The first is player 1's, the second player 2's. D-pad or left stick: move   West, South, East, North: the "
+                               "buttons   Back: coin   Start: start"},
+                  {"Keys", "F2: the operator's test switch   Esc: quit"}};
     return d;
 }
 
