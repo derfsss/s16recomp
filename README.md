@@ -37,6 +37,7 @@ named by its set (`shinobi5`, `goldnaxe3d`...); on AmigaOS 4 in a `games` drawer
 ```sh
 cmake -S launcher -B build/launcher && cmake --build build/launcher        # build/launcher/s16recomp-launcher
 OS4_IMAGE=... tools/amigaos4/build.sh launcher                              # AmigaOS 4
+tools/amigaos4/assemble.sh       # build/amigaos4/collection: the launcher, games/ with every game built, rom/
 ```
 
 **No game files are included, and none can be committed.** You need your own copy of each game's arcade ROM set,

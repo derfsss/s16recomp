@@ -92,9 +92,10 @@ def main(args):
         embed(args[1], args[2])
         return 0
     if args == ["--list"]:
+        # (one a line, "\n" whatever the system: Windows' Python would write "\r\n" for a shell to read)
         for game in sorted(os.listdir(os.path.join(ROOT, "games"))):
             if os.path.exists(os.path.join(ROOT, "games", game, "game.cfg")):
-                print(game)
+                sys.stdout.buffer.write((game + "\n").encode())
         return 0
     print(__doc__, file=sys.stderr)
     return 2
