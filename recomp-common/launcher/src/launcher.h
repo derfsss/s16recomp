@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of recomp-common: https://github.com/tmcleroy/recomp-common
+// Modified for s16recomp, 2026-12-20: Collection::logos_url and CollectionGame::logo_name.
 //
 // What a port tells the shared launcher about itself. The launcher (the Game, Features and Controllers
 // pages, Play) is the same program for every port; a port adds one file that defines launcher::describe()

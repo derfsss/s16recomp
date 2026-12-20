@@ -25,8 +25,12 @@ build/shinobi5/s16recomp --rom /path/to/shinobi.zip
 shinobi5), or a folder of its files. Without it the program looks in `rom/<set>/` beside itself. `make window`
 alone builds `build/s16recomp`, which runs any set in `games/` in the interpreter.
 
-Keys: arrows; Z, X, C and V (or left Ctrl, left Alt, Space and left Shift) the buttons; 5 a coin; 1 start; Esc to
-quit. Player 2: R, F, D and G to move, A, S, Q and W, 6 and 2. A gamepad for each player works too.
+Keys: arrows; Z, X, C and V the buttons; 5 a coin; 1 start. Player 2: R, F, D and G to move, A, S, Q and W, 6 and 2.
+A gamepad for each player works too. The launcher's Controllers page changes them.
+
+Esc or F1 (or a gamepad's Guide, or Start and Back together) opens the in-game menu: save states, the speed, the
+display and the board's own settings (its DIP switches), Reset and Quit. P pauses, F12 takes a screenshot, F11 or
+Alt+Enter switches full screen, F2 is the operator's test switch.
 
 ### The launcher
 

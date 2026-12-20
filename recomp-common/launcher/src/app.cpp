@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of recomp-common: https://github.com/tmcleroy/recomp-common
+// Modified for s16recomp, 2026-12-20: Filter & Sort > Pictures > Logo (Collection::logos_url), the choices listed the other way round.
 #ifdef __amigaos4__
 #include "amiga_process.h"
 #endif

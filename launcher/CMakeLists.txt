@@ -2,8 +2,8 @@
 #
 # The s16recomp launcher: every game's ROM set, found in the player's folder or dropped on the window, and Play. Each
 # game is a program of its own beside it (named by its set: shinobi5, goldnaxe3d...), with games/<set>/ beside them.
-# The launcher itself is the one the recomp ports share (../recomp-common/launcher, as cps2recomp has it; never changed
-# here). What is this project's is src/description.cpp, and the table of games tools/gamecfg.py writes from games/.
+# The launcher itself is the one the recomp ports share (../recomp-common/launcher, as cps2recomp has it; changed here
+# only where a file says "Modified for s16recomp"). What is this project's is src/description.cpp, and the table of games tools/gamecfg.py writes from games/.
 #   cmake -S launcher -B build/launcher -DGAMES="shinobi5;goldnaxe3d"   (GAMES: all of games/ if not given)
 cmake_minimum_required(VERSION 3.20)
 project(s16recomp_launcher CXX)

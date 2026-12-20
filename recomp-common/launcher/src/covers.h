@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of recomp-common: https://github.com/tmcleroy/recomp-common
+// Modified for s16recomp, 2026-12-20: a libretro thumbnail that is a link to another file followed.
 #pragma once
 // Covers: a tall picture (2:3) for each game's tile in the Library, with Filter & Sort > Pictures > Cover
 // ([games] pictures=cover). None is shipped: a cover is the player's own PNG, put in the covers folder and named after

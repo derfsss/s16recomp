@@ -68,7 +68,8 @@ using s16::S16BindTable;
 using namespace s16::actions;
 
 // The port's own, in the order the launcher and the menu show them. Those marked kFeatureLauncher are on the
-// launcher's Settings page (or its Controllers page) as well as in the menu.
+// launcher's Settings page as well as in the menu; Keyboard only and Right stick click are on its Controllers page
+// (launcher/src/description.cpp's controller_features), as cps2recomp's.
 std::vector<FeatureInfo> PortFeatures() {
     return {
         {"display_scaling", "Display", "Scaling",
@@ -88,10 +89,9 @@ std::vector<FeatureInfo> PortFeatures() {
         {"keyboard_only", "Game", "Keyboard only",
          "For JoyToKey and other keyboard mappers. Ignore native gamepad buttons, sticks and shortcuts. Your keyboard bindings "
          "still work.",
-         kFeatureLauncher, {}},
+         0, {}},
         {"right_stick_click", "Game", "Right stick click",
-         "What a click of a gamepad's right stick does: pause the game, or nothing (P still pauses).", kFeatureLauncher,
-         {"Pause", "Nothing"}},
+         "What a click of a gamepad's right stick does: pause the game, or nothing (P still pauses).", 0, {"Pause", "Nothing"}},
     };
 }
 
@@ -442,6 +442,12 @@ int Run(Game &g) {
         machine.mode = cps2recomp::M68K::Mode::Native;
     }
     g.ApplyBoard();
+    if (opt.makeTitleHere || !opt.makeTitle.empty()) {
+        // (the title frames were found with game.cfg's switches, not the player's Board settings)
+        machine.dsw1 = static_cast<uint8_t>(std::stoul(g.Config("dsw1", "FF"), nullptr, 16));
+        machine.dsw2 = static_cast<uint8_t>(std::stoul(g.Config("dsw2", "FF"), nullptr, 16));
+    }
+    fprintf(stderr, "board switches: dsw1 %02X dsw2 %02X\n", machine.dsw1, machine.dsw2);
     machine.Reset();
     machine.sound.drq = [&machine] { machine.soundCpu.Nmi(); };
     g.rotate = atoi(g.Config("rotate", "0").c_str());
@@ -500,13 +506,14 @@ int Run(Game &g) {
     SDL_SetTextureScaleMode(menuTexture, SDL_SCALEMODE_LINEAR);
 
     const SDL_AudioSpec spec{SDL_AUDIO_S16, 1, static_cast<int>(s16::Sound::kSampleRate)};
-    SDL_AudioStream *audio = opt.mute ? nullptr : SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
+    // (--mute, the launcher's Muted: the menu's Mute on at the start, which the menu can switch off)
+    SDL_AudioStream *audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
     if (audio) {
         SDL_ResumeAudioStreamDevice(audio);
-    } else if (!opt.mute) {
+    } else {
         fprintf(stderr, "no sound: %s\n", SDL_GetError());
     }
-    bool muted = false; // (the menu's Mute)
+    bool muted = opt.mute; // (the menu's Mute)
 
     const recomp::BindTable &table = S16BindTable();
     const recomp::Bindings bindings = recomp::LoadBindings(opt.settingsPath, table);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of recomp-common: https://github.com/tmcleroy/recomp-common
+// Modified for s16recomp, 2026-12-20: the menu buttons cast to unsigned in MenuHeld (a warning in GCC).
 // The in-game menu's controls, the same in every port on SDL 3: what opens and closes it, its buttons on the
 // keyboard and gamepads, and the mouse.
 //
