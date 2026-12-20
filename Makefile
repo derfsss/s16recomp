@@ -18,3 +18,18 @@ build/headless: port/headless.cpp board/machine.cpp board/machine.h board/sound.
 	$(CXX) $(CXXFLAGS) -o $@ port/headless.cpp board/machine.cpp $(BOARD) $(CPU) $(SOUND)
 
 .PHONY: all
+
+# The game in a window (SDL3, linked statically). On Windows, from MSYS2's UCRT64 shell: make window
+SDL_CFLAGS ?= $(shell pkg-config --cflags sdl3)
+SDL_LIBS ?= $(shell pkg-config --static --libs sdl3)
+ifneq ($(MSYSTEM),)
+WINDOW_LDFLAGS ?= -static -mwindows
+endif
+
+window: build/s16recomp
+
+build/s16recomp: port/main.cpp board/machine.cpp board/machine.h board/sound.h board/upd7759.h $(BOARD) $(BOARD_H) $(CPU) $(SOUND)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp board/machine.cpp $(BOARD) $(CPU) $(SOUND) $(WINDOW_LDFLAGS) $(SDL_LIBS)
+
+.PHONY: window

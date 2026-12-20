@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// s16recomp: a game in a window (SDL3), with keyboard or gamepad and sound.
+//   s16recomp [<set>] [--dsw1 XX] [--dsw2 XX] [--scale N]
+// Keys: arrows; Z, X, C (or left Ctrl, left Alt, Space) the three buttons; 5 a coin, 1 start; F2 the test switch;
+// Esc to quit. A gamepad: the stick or pad, West/South/East the buttons, Back a coin, Start start.
+#include "../board/machine.h"
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+// (the watch hooks the 68000 interpreter looks for: none here yet)
+namespace cps2recomp {
+const uint8_t *g_watchMap = nullptr;
+uint32_t g_watchMapSize = 0;
+void RunWatch(M68K &, uint32_t) {}
+} // namespace cps2recomp
+
+namespace {
+
+// The board's frame: 400 pixels of 25.1748 MHz / 4 a line, 262 lines
+constexpr double kFrameSeconds = 400.0 * 262.0 / (25174800.0 / 4.0);
+
+struct Controls {
+    bool up = false, down = false, left = false, right = false, b1 = false, b2 = false, b3 = false;
+    bool coin = false, start = false, test = false;
+};
+
+void ReadKeyboard(Controls &c) {
+    const bool *k = SDL_GetKeyboardState(nullptr);
+    c.up |= k[SDL_SCANCODE_UP];
+    c.down |= k[SDL_SCANCODE_DOWN];
+    c.left |= k[SDL_SCANCODE_LEFT];
+    c.right |= k[SDL_SCANCODE_RIGHT];
+    c.b1 |= k[SDL_SCANCODE_Z] || k[SDL_SCANCODE_LCTRL];
+    c.b2 |= k[SDL_SCANCODE_X] || k[SDL_SCANCODE_LALT];
+    c.b3 |= k[SDL_SCANCODE_C] || k[SDL_SCANCODE_SPACE];
+    c.coin |= k[SDL_SCANCODE_5];
+    c.start |= k[SDL_SCANCODE_1];
+    c.test |= k[SDL_SCANCODE_F2];
+}
+
+void ReadGamepad(SDL_Gamepad *pad, Controls &c) {
+    if (!pad) {
+        return;
+    }
+    constexpr Sint16 kDead = 12000;
+    const Sint16 x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);
+    c.up |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP) || y < -kDead;
+    c.down |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) || y > kDead;
+    c.left |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -kDead;
+    c.right |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > kDead;
+    c.b1 |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST);
+    c.b2 |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
+    c.b3 |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST);
+    c.coin |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK);
+    c.start |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START);
+}
+
+// The board's inputs, active low (MAME's system16b_generic): SERVICE 01 coin 1, 04 test, 10 start 1;
+// P1 01 button 3, 02 button 1, 04 button 2, 10 down, 20 up, 40 right, 80 left
+void Apply(const Controls &c, s16::Machine &m) {
+    uint8_t service = 0xFF, p1 = 0xFF;
+    if (c.coin) service &= ~0x01;
+    if (c.test) service &= ~0x04;
+    if (c.start) service &= ~0x10;
+    if (c.b3) p1 &= ~0x01;
+    if (c.b1) p1 &= ~0x02;
+    if (c.b2) p1 &= ~0x04;
+    if (c.down && !c.up) p1 &= ~0x10;
+    if (c.up && !c.down) p1 &= ~0x20;
+    if (c.right && !c.left) p1 &= ~0x40;
+    if (c.left && !c.right) p1 &= ~0x80;
+    m.service = service;
+    m.player1 = p1;
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+    std::string set = "shinobi5";
+    int scale = 3;
+    uint8_t dsw1 = 0xFF, dsw2 = 0xFC;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--dsw1") && i + 1 < argc) {
+            dsw1 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
+        } else if (!strcmp(argv[i], "--dsw2") && i + 1 < argc) {
+            dsw2 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
+        } else if (!strcmp(argv[i], "--scale") && i + 1 < argc) {
+            scale = atoi(argv[++i]);
+        } else if (argv[i][0] != '-') {
+            set = argv[i];
+        }
+    }
+
+    s16::Roms roms;
+    if (!s16::LoadRoms("games", "rom/" + set, set, roms)) {
+        return 1;
+    }
+    s16::Machine machine(roms, s16::Machine::RomBoard::Board5358);
+    machine.dsw1 = dsw1;
+    machine.dsw2 = dsw2;
+    machine.Reset();
+
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
+        fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
+        return 1;
+    }
+    SDL_Window *window = nullptr;
+    SDL_Renderer *renderer = nullptr;
+    if (!SDL_CreateWindowAndRenderer("s16recomp", s16::Video::kWidth * scale, s16::Video::kHeight * scale,
+                                     SDL_WINDOW_RESIZABLE, &window, &renderer)) {
+        fprintf(stderr, "SDL_CreateWindowAndRenderer: %s\n", SDL_GetError());
+        return 1;
+    }
+    SDL_SetRenderLogicalPresentation(renderer, s16::Video::kWidth, s16::Video::kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING,
+                                             s16::Video::kWidth, s16::Video::kHeight);
+    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+
+    const SDL_AudioSpec spec{SDL_AUDIO_S16, 1, static_cast<int>(s16::Sound::kSampleRate)};
+    SDL_AudioStream *audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
+    if (audio) {
+        SDL_ResumeAudioStreamDevice(audio);
+    } else {
+        fprintf(stderr, "no sound: %s\n", SDL_GetError());
+    }
+
+    SDL_Gamepad *pad = nullptr;
+    Uint64 next = SDL_GetTicksNS();
+    const Uint64 frameNs = static_cast<Uint64>(kFrameSeconds * 1e9);
+    bool running = true;
+    while (running) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT || (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE)) {
+                running = false;
+            } else if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) {
+                pad = SDL_OpenGamepad(e.gdevice.which);
+            } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which) {
+                SDL_CloseGamepad(pad);
+                pad = nullptr;
+            }
+        }
+        Controls controls;
+        ReadKeyboard(controls);
+        ReadGamepad(pad, controls);
+        Apply(controls, machine);
+
+        machine.RunFrame();
+        SDL_UpdateTexture(texture, nullptr, machine.picture.data(), s16::Video::kWidth * 4);
+        SDL_RenderClear(renderer);
+        SDL_RenderTexture(renderer, texture, nullptr, nullptr);
+        SDL_RenderPresent(renderer);
+
+        if (audio) {
+            std::vector<int16_t> &samples = machine.sound.audio;
+            // (if the device has fallen far behind, drop what it has not played rather than lag further)
+            if (SDL_GetAudioStreamQueued(audio) > static_cast<int>(s16::Sound::kSampleRate / 5 * 2)) {
+                SDL_ClearAudioStream(audio);
+            }
+            SDL_PutAudioStreamData(audio, samples.data(), static_cast<int>(samples.size() * 2));
+        }
+        machine.sound.audio.clear();
+
+        next += frameNs;
+        const Uint64 now = SDL_GetTicksNS();
+        if (next > now) {
+            SDL_DelayPrecise(next - now);
+        } else if (now - next > frameNs * 4) {
+            next = now; // (far behind: start counting again rather than run fast to catch up)
+        }
+    }
+    if (pad) {
+        SDL_CloseGamepad(pad);
+    }
+    if (audio) {
+        SDL_DestroyAudioStream(audio);
+    }
+    SDL_DestroyTexture(texture);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
+}

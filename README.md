@@ -4,8 +4,20 @@ Native PC and AmigaOS 4 ports of Sega System 16B arcade games, made by static re
 program is translated into C++ and built into the port, with the board (memory mapper, tile and sprite video,
 YM2151 and uPD7759 sound on a Z80) run alongside it.
 
-> **Early work.** Nothing plays yet. The first game is *Shinobi* (set 5, System 16B, unprotected). See
-> [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
+> **Early work.** The first game, *Shinobi* (set 5, System 16B, unprotected), runs in the interpreter, with sound,
+> the same as MAME frame for frame in the tests so far. Nothing is translated yet. See [docs/PLAN.md](docs/PLAN.md)
+> for the plan and where it stands.
+
+## Trying it
+
+```sh
+python3 tools/getroms.py shinobi5 /path/to/shinobi.zip   # copies the set's files into rom/shinobi5/
+make window                                              # needs SDL3 (on Windows, MSYS2's UCRT64 shell)
+build/s16recomp shinobi5
+```
+
+Keys: arrows; Z, X and C (or left Ctrl, left Alt and Space) the three buttons; 5 a coin; 1 start; Esc to quit. A
+gamepad works too.
 
 **No game files are included, and none can be committed.** You need your own copy of each game's arcade ROM set,
 from a board you own. Nothing made from the game's data (translated code, captures, ROM images) goes in the

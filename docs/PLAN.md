@@ -52,7 +52,11 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   frames its loudness follows MAME's second by second; MAME's own output goes through a netlist model of the board's
   amplifier, so the two can't match sample for sample. The game state is unchanged by it.
 - The renderer draws every frame (the sprite chip writes back to its RAM), at about 3 ms a frame on a PC.
-- Next: a window and controls (SDL3, as cps2recomp), then the launcher and the AmigaOS build.
+- **A window.** `make window` builds `build/s16recomp` (SDL3, linked statically; on Windows from MSYS2's UCRT64
+  shell, a program that needs only Windows' own DLLs): the picture scaled to the window, keyboard or gamepad, sound,
+  paced to the board's 60.05 Hz. It runs Shinobi's attract mode; play by hand is still to be tried.
+- Next: the AmigaOS build (cps2recomp's toolchain and SDL3), then translation (explore and the block check), then
+  the launcher, then the next games.
 
 ## Rules
 
