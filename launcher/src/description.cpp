@@ -218,6 +218,14 @@ const launcher::Collection &launcher::describe_collection() {
         c.covers_url = "https://raw.githubusercontent.com/libretro-thumbnails/MAME/master/Named_Boxarts/";
         c.covers_from = "the libretro project's arcade box art";
         c.logos_url = "https://raw.githubusercontent.com/libretro-thumbnails/MAME/master/Named_Logos/";
+        // (Pictures > Title screen: each game's title, made by the Tools tab's Make title pictures in its saves folder:
+        // port/main.cpp's --make-title-here, at game.cfg's title_frame)
+        c.title_picture = "side-art/title.png";
+        c.tools = {{"Title pictures",
+                    "Makes every game's title picture from your ROM sets, two games at a time: each game runs unseen to its title "
+                    "screen. A game whose picture is made already is made again. They are the Library's pictures with Filter & "
+                    "Sort > Pictures > Title screen.",
+                    "Make title pictures", nullptr, {"--make-title-here"}, 2, 2}};
         return c;
     }();
     return about;

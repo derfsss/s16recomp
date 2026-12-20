@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp: a game in a window (SDL3), with keyboard or gamepads, sound, the in-game menu, settings and save states.
 //   s16recomp [<set>] [--rom <folder or archive>] [--settings <settings.ini>] [--saves <folder>] [--fullscreen] [--mute]
-//             [--dsw1 XX] [--dsw2 XX] [--scale N] [--list-features] [--make-title <file.png>]
+//             [--dsw1 XX] [--dsw2 XX] [--scale N] [--list-features] [--make-title-here] [--make-title <file.png>]
 // The set's files: --rom's folder, .zip or .7z (MAME's merged set's too), else rom/<set>/ beside the program. A build
 // with one game's translated code has that game's game.cfg and roms.txt built in; any other set's are read from games/.
 // --settings: the game's settings (its features, the board's settings, the keys and buttons: the launcher's
@@ -9,8 +9,9 @@
 // --saves: where the save states, the last screen (picture.png, the launcher's Last screen) and screenshots go; none:
 // saves/ beside the settings.
 // --list-features: the features, for the launcher (settings.h's FeatureListText), and nothing else.
-// --make-title: runs the game unseen to game.cfg's title_frame and writes the picture there (the Tools tab's Make
-// title pictures), then quits.
+// --make-title-here: runs the game unseen to game.cfg's title_frame and writes its picture as side-art/title.png in the
+// saves folder (with side-art.txt, its pixels' shape), where the launcher's Pictures > Title screen finds it (the Tools
+// tab's Make title pictures), then quits: 0 done, 2 no title_frame. --make-title: the same, to the file named.
 // While playing: Esc, F1 or Tab (or a gamepad's Guide, or Start and Back together) the menu; P (or the right stick's
 // click) pause; F12 a screenshot; F2 the operator's test switch; F11 or Alt+Enter full screen.
 #ifdef S16_GAME
@@ -152,6 +153,7 @@ namespace {
 
 struct Options {
     std::string set, romPath, settingsPath, savesPath, makeTitle;
+    bool makeTitleHere = false;
     int scale = 0, dsw1 = -1, dsw2 = -1;
     bool fullscreen = false, mute = false, listFeatures = false;
 };
@@ -445,11 +447,19 @@ int Run(Game &g) {
     g.rotate = atoi(g.Config("rotate", "0").c_str());
 
     // The title picture (the Tools tab's Make title pictures): unseen, to the frame game.cfg names, then written
+    if (opt.makeTitleHere) {
+        const std::string folder = g.Saves() + "side-art/";
+        SDL_CreateDirectory(folder.c_str());
+        opt.makeTitle = folder + "title.png";
+        // (its pixels' shape, for the Library's tile: the monitor's 4:3, or 3:4 on its side, over the picture's own)
+        std::ofstream shape(std::filesystem::u8path(folder + "side-art.txt"), std::ios::trunc);
+        shape << "title.png " << (g.Turned() ? (3.0 / 4.0) / (224.0 / 320.0) : (4.0 / 3.0) / (320.0 / 224.0)) << "\n";
+    }
     if (!opt.makeTitle.empty()) {
         const uint64_t at = strtoull(g.Config("title_frame", "0").c_str(), nullptr, 10);
         if (!at) {
             fprintf(stderr, "game.cfg has no title_frame\n");
-            return 1;
+            return 2;
         }
         while (machine.frame < at) {
             machine.RunFrame();
@@ -841,6 +851,8 @@ int main(int argc, char **argv) {
             opt.settingsPath = argv[++i];
         } else if (arg("--saves")) {
             opt.savesPath = argv[++i];
+        } else if (!strcmp(argv[i], "--make-title-here")) {
+            opt.makeTitleHere = true;
         } else if (arg("--make-title")) {
             opt.makeTitle = argv[++i];
         } else if (!strcmp(argv[i], "--fullscreen")) {
