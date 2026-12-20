@@ -41,8 +41,8 @@ int main(int argc, char **argv) {
     std::copy(std::begin(banks5358), std::end(banks5358), video.spriteBank);
 
     const auto tile = Dump(folder, "tileram", frame), text = Dump(folder, "textram", frame),
-               sprite = Dump(folder, "sprites", frame), palette = Dump(folder, "paletteram", frame),
-               latch = Dump(folder, "textram", latchFrame);
+               palette = Dump(folder, "paletteram", frame), latch = Dump(folder, "textram", latchFrame);
+    auto sprite = Dump(folder, "sprites", frame);
     video.Latch(latch.data());
     s16::Video::Ram ram{tile.data(), text.data(), sprite.data(), palette.data()};
     std::vector<uint32_t> rgb(s16::Video::kWidth * s16::Video::kHeight);

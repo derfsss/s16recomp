@@ -41,11 +41,15 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 
 ## Where it stands
 
-- `board/video` draws Shinobi's attract mode from MAME's own RAM, and frames 60, 300, 600 and 1200 match MAME's
-  pictures to the pixel (`build/render`, captures by `tools/mame_dump.lua`). Not yet seen: flipped screens, column
-  scroll, the alternate layer, shadow sprites in play, sprite zoom.
-- `cpu/` builds. The Z80 has no NMI yet: the uPD7759's DRQ needs one (milestone 2's first job).
-- Next: the 315-5195 mapper and the I/O, then the 68000 running Shinobi, its RAM compared with the captures.
+- **The interpreter runs Shinobi's attract mode as MAME does.** `build/headless` against MAME's captures
+  (`tools/compare.py`): at frames 60, 300, 600 and 1200 the tile, text, sprite and palette RAM and the pictures are
+  the same; work RAM differs in one word at FF3EAC, near the top of the stack (most likely an interrupt landing a few
+  instructions apart: the CPU timing is cps2recomp's, not yet fitted to this board).
+- `board/video` also draws MAME's own captures to the pixel (`build/render`). Not yet seen: a flipped screen, column
+  scroll, the alternate layer, shadow sprites, sprite zoom.
+- The Z80 runs its program, but there is no sound: no YM2151 or uPD7759 yet, and no NMI in the Z80 core (the
+  uPD7759's DRQ needs one).
+- Next: play (coins and inputs, in MAME too, by its Lua input API), then sound, then a window.
 
 ## Rules
 

@@ -175,6 +175,13 @@ void Video::DrawSprites(const Ram &ram) {
         unsigned bank = spriteBank[(data[4] >> 8) & 0xF];
         const uint16_t colpri = static_cast<uint16_t>((data[4] & 0xFF) << 4);
         const int vzoom = (data[5] >> 5) & 0x1F, hzoom = data[5] & 0x1F;
+        // (the chip keeps its place in +E, from the start address, and its zoom count in +A: written back, as the
+        // game can read them)
+        auto writeBack = [&](unsigned index, uint16_t value) {
+            ram.sprite[(entry * 8 + index) * 2] = static_cast<uint8_t>(value >> 8);
+            ram.sprite[(entry * 8 + index) * 2 + 1] = static_cast<uint8_t>(value);
+        };
+        writeBack(7, addr);
         if (hide || top >= bottom || bank == 255) {
             continue;
         }
@@ -183,6 +190,7 @@ void Video::DrawSprites(const Ram &ram) {
         }
         const uint16_t *words = &m_spriteWords[0x10000 * bank];
         uint16_t zoom = data[5] & 0x03FF;
+        writeBack(5, zoom);
         for (int y = top; y < bottom; y++) {
             addr = static_cast<uint16_t>(addr + pitch);
             zoom = static_cast<uint16_t>(zoom + (vzoom << 10));
@@ -190,6 +198,7 @@ void Video::DrawSprites(const Ram &ram) {
                 addr = static_cast<uint16_t>(addr + pitch);
                 zoom &= ~0x8000;
             }
+            writeBack(5, zoom);
             if (y < 0 || y >= kHeight) {
                 continue;
             }
@@ -216,6 +225,7 @@ void Video::DrawSprites(const Ram &ram) {
                     break; // (the last pixel of a group of four is 15: the end of the line)
                 }
             }
+            writeBack(7, at);
         }
     }
 }

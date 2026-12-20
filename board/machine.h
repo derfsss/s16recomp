@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-only AND BSD-3-Clause
+// s16recomp: the System 16B board around its CPUs: the 315-5195 memory mapper, the RAM, the I/O, the sound latch
+// and the Z80's side, and a frame's timing.
+//
+// The mapper and the board follow MAME's 315_5195.cpp and segas16b.cpp (copyright-holders: Aaron Giles;
+// license: BSD-3-Clause; the notice is in THIRD_PARTY_NOTICES.md).
+#pragma once
+
+#include "../cpu/m68k.h"
+#include "../cpu/z80.h"
+#include "roms.h"
+#include "video.h"
+
+#include <cstdint>
+#include <functional>
+#include <vector>
+
+namespace s16 {
+
+using cps2recomp::M68K;
+using cps2recomp::M68KBus;
+using cps2recomp::Z80;
+using cps2recomp::Z80Bus;
+
+class Machine : public M68KBus, public Z80Bus {
+public:
+    enum class RomBoard { Board5358 };
+
+    Machine(const Roms &roms, RomBoard board);
+
+    void Reset();
+    // One frame: the 224 lines, then the picture drawn from the RAM as it is there (where MAME's frame ends), then
+    // `atVblank`, then the vertical blank with its interrupt
+    void RunFrame(const std::function<void()> &atVblank = {});
+
+    // The board's RAM, big-endian words as the 68000 sees them
+    std::vector<uint8_t> workRam, tileRam, textRam, spriteRam, paletteRam;
+    // The last frame's picture (Video::kWidth * kHeight, 0x00RRGGBB)
+    std::vector<uint32_t> picture;
+
+    // Inputs, active low: SERVICE (coins, test, service, starts), the two players; the DIP switches
+    uint8_t service = 0xFF, player1 = 0xFF, player2 = 0xFF, dsw1 = 0xFF, dsw2 = 0xFF;
+
+    M68K cpu;
+    Z80 soundCpu;
+    Video video;
+    uint64_t frame = 0;
+    bool logMapper = false;
+
+    // M68KBus
+    uint8_t Read8(uint32_t address) override;
+    uint16_t Read16(uint32_t address) override;
+    void Write8(uint32_t address, uint8_t value) override;
+    void Write16(uint32_t address, uint16_t value) override;
+    uint16_t Fetch16(uint32_t address) override {
+        return Read16(address);
+    }
+    void InterruptAck(unsigned level) override;
+
+    // Z80Bus
+    uint8_t Read(uint16_t address) override;
+    void Write(uint16_t address, uint8_t value) override;
+    uint8_t In(uint16_t port) override;
+    void Out(uint16_t port, uint8_t value) override;
+
+private:
+    enum class Kind : uint8_t { Rom, Ram, Io };
+    // Where a mapper region is, as MAME's compute_region has it: addresses whose bits outside `mirror` fall in
+    // start..end. A ROM region reads up to `romEnd`, from `romOffset`, and takes (ignores) writes over its whole range.
+    struct Region {
+        Kind kind;
+        uint32_t start, end, mirror, romEnd, romOffset;
+        uint8_t *ram;
+        bool Holds(uint32_t address) const {
+            const uint32_t a = address & ~mirror;
+            return a >= start && a <= end;
+        }
+    };
+    void Remap();
+    const Region *Find(uint32_t address) const;
+    uint8_t MapperRead(uint32_t offset);
+    void MapperWrite(uint32_t offset, uint8_t value);
+    uint16_t IoRead(uint32_t offset);
+    void IoWrite(uint32_t offset, uint16_t value);
+    uint16_t ReadWord(uint32_t address);
+    void WriteWord(uint32_t address, uint16_t value, bool high, bool low);
+    void SetIrq(unsigned level);
+
+    const Roms &m_roms;
+    RomBoard m_board;
+    std::vector<Region> m_regions; // lowest index first: the first that holds an address has it
+    uint8_t m_regs[32] = {};
+    uint8_t m_toSound = 0, m_fromSound = 0;
+    bool m_soundIrq = false;
+    unsigned m_irqFromMapper = 0;
+    bool m_vblankIrq = false;
+    uint8_t m_soundRam[0x800] = {};
+    uint32_t m_soundBank = 0x10000;
+    double m_mainCycles = 0, m_soundCycles = 0;
+};
+
+} // namespace s16

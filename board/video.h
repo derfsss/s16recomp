@@ -23,7 +23,7 @@ public:
     struct Ram {
         const uint8_t *tile = nullptr;    // 64 KB: sixteen pages of 64x32 tiles
         const uint8_t *text = nullptr;    // 4 KB: the text layer, then the scroll and page registers
-        const uint8_t *sprite = nullptr;  // 2 KB: 128 entries of 16 bytes
+        uint8_t *sprite = nullptr;        // 2 KB: 128 entries of 16 bytes (the chip writes back to +A and +E)
         const uint8_t *palette = nullptr; // 4 KB: 2,048 colours
     };
 
