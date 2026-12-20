@@ -39,6 +39,14 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 3. **Translation**: explore, then the block check against the interpreter.
 4. **A window and controls**, then the launcher, then the AmigaOS build.
 
+## Where it stands
+
+- `board/video` draws Shinobi's attract mode from MAME's own RAM, and frames 60, 300, 600 and 1200 match MAME's
+  pictures to the pixel (`build/render`, captures by `tools/mame_dump.lua`). Not yet seen: flipped screens, column
+  scroll, the alternate layer, shadow sprites in play, sprite zoom.
+- `cpu/` builds. The Z80 has no NMI yet: the uPD7759's DRQ needs one (milestone 2's first job).
+- Next: the 315-5195 mapper and the I/O, then the 68000 running Shinobi, its RAM compared with the captures.
+
 ## Rules
 
 - Never commit game data or anything made from it (`rom/`, `work/`, `ref/`, translated code, captures).

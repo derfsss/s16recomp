@@ -1,0 +1,2 @@
+cps2recomp (https://github.com/tmcleroy/cps2recomp), as in derfsss/cps2recomp branch amigaos4 at 28361b1612db06cb4890bf573909ed8d40c89245:
+machine/m68k.{h,cpp}, sound/z80.{h,cpp}, runtime/state.h
