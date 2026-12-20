@@ -71,12 +71,21 @@ $(WORK)/program.bin: build/headless games/$(GAME)/game.cfg
 	@mkdir -p $(WORK)
 	./build/headless $(GAME) - 0 --dump-program $@
 
-translate: $(WORK)/program.bin
+# The programs of the game's other sets (game.cfg's other_set: other regions of it), from rom/<set>/ too: the
+# translated code leaves what each has changed to the interpreter (tools/recomp.py --other-programs)
+OTHER_SETS = $(shell sed -n 's/^other_set *= *\([^ |]*\).*/\1/p' games/$(GAME)/game.cfg 2>/dev/null)
+OTHER_PROGRAMS = $(patsubst %,$(WORK)/program_%.bin,$(OTHER_SETS))
+$(WORK)/program_%.bin: build/headless games/$(GAME)/game.cfg
+	@mkdir -p $(WORK)
+	./build/headless $(GAME) - 0 --rom-set $* --dump-program $@
+
+translate: $(WORK)/program.bin $(OTHER_PROGRAMS)
 	$(need_game)
 	@mkdir -p $(GEN)
 	@touch $(ENTRIES)
 	@sed -n 's/^interpret *= *//p' games/$(GAME)/game.cfg | tr ' ' '\n' > $(WORK)/interpret.txt
-	$(PYTHON) tools/recomp.py --program $(WORK)/program.bin --entries $(ENTRIES) --interpret $(WORK)/interpret.txt --out $(GEN)
+	$(PYTHON) tools/recomp.py --program $(WORK)/program.bin --entries $(ENTRIES) --interpret $(WORK)/interpret.txt --out $(GEN) \
+	    --other-programs $(OTHER_PROGRAMS)
 	@printf '// Generated: the game this translated code is of\n#define S16_GAME "%s"\n' $(GAME) > $(GEN)/game_info.h
 
 GAME_CXXFLAGS = $(CXXFLAGS) -I$(GEN) -Iruntime -DS16_GAME='"$(GAME)"'

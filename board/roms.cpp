@@ -3,6 +3,7 @@
 
 #include "../recomp-common/archive.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <fstream>
@@ -86,8 +87,130 @@ void ParseConfig(const std::string &cfgText, std::map<std::string, std::string> 
     }
 }
 
+static bool LoadSet(const std::string &cfgText, const std::string &listText, const std::string &romDir, const std::string &set,
+                    Roms &roms, std::vector<std::string> *missingFiles);
+
+// (a text's pieces between `separators`, without the empty ones when `words`; written with plain finds: string streams
+// would make this code many times larger)
+static std::vector<std::string> Split(const std::string &text, const char *separators, bool words) {
+    std::vector<std::string> pieces;
+    size_t at = 0;
+    while (at <= text.size()) {
+        const size_t end = std::min(text.find_first_of(separators, at), text.size());
+        if (!words || end > at) {
+            pieces.push_back(text.substr(at, end - at));
+        }
+        at = end + 1;
+    }
+    return pieces;
+}
+
+static std::string Trim(const std::string &text) {
+    const size_t first = text.find_first_not_of(" \t\r");
+    return first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
+}
+
+std::vector<OtherSet> OtherSets(const std::string &cfgText) {
+    std::vector<OtherSet> sets;
+    for (const std::string &raw : Split(cfgText, "\n", false)) {
+        const std::string line = Trim(raw);
+        const size_t eq = line.find('=');
+        if (line.compare(0, 9, "other_set") != 0 || eq == std::string::npos) {
+            continue;
+        }
+        const std::vector<std::string> fields = Split(line.substr(eq + 1), "|", false);
+        if (fields.size() < 2) {
+            continue;
+        }
+        OtherSet other{Trim(fields[0]), Trim(fields[1]), {}};
+        for (size_t n = 2; n < fields.size(); n++) {
+            const std::vector<std::string> f = Split(fields[n], " \t", true);
+            if (f.size() >= 4) {
+                other.files.push_back({f[0], f[1], f[2], f[3]});
+            }
+        }
+        sets.push_back(other);
+    }
+    return sets;
+}
+
+std::string OtherSetList(const std::string &listText, const OtherSet &other) {
+    std::string out;
+    for (const std::string &line : Split(listText, "\n", false)) {
+        // (region offset load size crc name [+offset...]: the file and crc of the line with the other set's region and
+        // offset are its)
+        std::vector<std::string> f = Split(line.substr(0, line.find('#')), " \t\r", true);
+        bool replaced = false;
+        if (f.size() >= 6) {
+            for (const OtherSet::File &file : other.files) {
+                if (file.region == f[0] && file.offset == f[1]) {
+                    f[4] = file.crc;
+                    f[5] = file.name;
+                    replaced = true;
+                }
+            }
+        }
+        if (replaced) {
+            std::string joined;
+            for (const std::string &word : f) {
+                joined += (joined.empty() ? "" : " ") + word;
+            }
+            out += joined + "\n";
+        } else {
+            out += line + "\n";
+        }
+    }
+    return out;
+}
+
 bool LoadRomsFrom(const std::string &cfgText, const std::string &listText, const std::string &romDir, const std::string &set,
                   Roms &roms, std::vector<std::string> *missingFiles) {
+    // The game's own set first, then each other set of it (game.cfg's other_set) whose files are all there; the
+    // files missing are the game's own set's
+    const std::vector<OtherSet> others = OtherSets(cfgText);
+    std::vector<std::string> missing;
+    if (roms.only.empty() || roms.only == set) {
+        if (LoadSet(cfgText, listText, romDir, set, roms, &missing)) {
+            roms.played = set;
+            roms.playedName.clear();
+            return true;
+        }
+        if (!roms.only.empty() || missing.empty()) {
+            if (missingFiles) {
+                *missingFiles = missing;
+            }
+            return false;
+        }
+    }
+    for (const OtherSet &other : others) {
+        if (!roms.only.empty() && roms.only != other.set) {
+            continue;
+        }
+        std::vector<std::string> missingHere;
+        Roms tried;
+        if (LoadSet(cfgText, OtherSetList(listText, other), romDir, set, tried, &missingHere)) {
+            tried.only = roms.only;
+            roms = std::move(tried);
+            roms.played = other.set;
+            roms.playedName = other.name;
+            fprintf(stderr, "playing %s: %s\n", other.set.c_str(), other.name.c_str());
+            return true;
+        }
+        if (!roms.only.empty()) {
+            missing = missingHere;
+        }
+    }
+    if (!roms.only.empty() && roms.only != set && missing.empty()) {
+        fprintf(stderr, "no set %s of this game\n", roms.only.c_str());
+    }
+    if (missingFiles) {
+        *missingFiles = missing;
+    }
+    return false;
+}
+
+static bool LoadSet(const std::string &cfgText, const std::string &listText, const std::string &romDir, const std::string &set,
+                    Roms &roms, std::vector<std::string> *missingFiles) {
     roms.set = set;
     std::map<std::string, std::vector<uint8_t> *> regions = {
         {"maincpu", &roms.maincpu}, {"tiles", &roms.tiles}, {"sprites", &roms.sprites}, {"soundcpu", &roms.soundcpu}};

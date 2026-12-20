@@ -389,6 +389,9 @@ def main():
     ap.add_argument("--patches", default=None,
                     help="instructions another set of the game has changed (game.cfg's patched_at): with that set, the interpreter "
                          "does the block from there on; no block is started there (files of them, as --watches)")
+    ap.add_argument("--other-programs", nargs="*", default=[],
+                    help="(s16recomp) the programs of the game's other sets (game.cfg's other_set), as --program is: each translated "
+                         "instruction whose bytes differ in one of them is patched, as with --patches")
     ap.add_argument("--places", default=None,
                     help="for sources shared with another game: the list of where the places they name as At(0x...) are in "
                          "this one (a game's family.h: {0x..., 0x...} pairs)")
@@ -484,6 +487,14 @@ def main():
             with open(args.guess, "w") as f:
                 f.write(key + "\n" + "".join("%06X\n" % g for g in guessed))
         insns, starts, calls = discover(mem, entries + guessed, limit, not args.no_tables)
+    # (another set's program: what it has changed among the translated instructions; with that set, the interpreter does
+    # those, as with a patched set's)
+    for path in args.other_programs:
+        if path:
+            other = open(path, "rb").read()
+            changed = {a for a, i in insns.items() if other[a:a + i.length] != mem[a:a + i.length]}
+            print("recomp: %s changes %d of the translated instructions" % (os.path.basename(path), len(changed)))
+            patches |= changed
     for address in sorted(interpret):
         if address in insns:
             insns[address].interp = True

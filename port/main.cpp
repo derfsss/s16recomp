@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp: a game in a window (SDL3), with keyboard or gamepads, sound, the in-game menu, settings and save states.
 //   s16recomp [<set>] [--rom <folder or archive>] [--settings <settings.ini>] [--saves <folder>] [--fullscreen] [--mute]
-//             [--dsw1 XX] [--dsw2 XX] [--scale N] [--list-features] [--make-title-here] [--make-title <file.png>]
+//             [--rom-set <set>] [--dsw1 XX] [--dsw2 XX] [--scale N] [--list-features] [--make-title-here] [--make-title <file.png>]
 // The set's files: --rom's folder, .zip or .7z (MAME's merged set's too), else rom/<set>/ beside the program. A build
 // with one game's translated code has that game's game.cfg and roms.txt built in; any other set's are read from games/.
 // --settings: the game's settings (its features, the board's settings, the keys and buttons: the launcher's
@@ -152,7 +152,7 @@ namespace {
 // ---- the program ------------------------------------------------------------------------------------------------
 
 struct Options {
-    std::string set, romPath, settingsPath, savesPath, makeTitle;
+    std::string set, romPath, romSet, settingsPath, savesPath, makeTitle;
     bool makeTitleHere = false;
     int scale = 0, dsw1 = -1, dsw2 = -1;
     bool fullscreen = false, mute = false, listFeatures = false;
@@ -852,6 +852,8 @@ int main(int argc, char **argv) {
             opt.dsw2 = static_cast<int>(strtoul(argv[++i], nullptr, 16));
         } else if (arg("--scale")) {
             opt.scale = atoi(argv[++i]);
+        } else if (arg("--rom-set")) {
+            opt.romSet = argv[++i]; // (one of game.cfg's other_set, or the game's own: the launcher's choice)
         } else if (arg("--rom")) {
             opt.romPath = argv[++i];
         } else if (arg("--settings")) {
@@ -919,6 +921,7 @@ int main(int argc, char **argv) {
 
     g.roms = std::make_unique<s16::Roms>();
     const std::string romFrom = opt.romPath.empty() ? base + "rom/" + opt.set : opt.romPath;
+    g.roms->only = opt.romSet;
     if (!s16::LoadRomsFrom(cfgText, listText, romFrom, opt.set, *g.roms)) {
         return 1;
     }

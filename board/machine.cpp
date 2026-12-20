@@ -21,6 +21,9 @@ Machine::Machine(const Roms &roms, RomBoard board)
     : workRam(0x4000), tileRam(0x10000), textRam(0x1000), spriteRam(0x800), paletteRam(0x1000),
       picture(Video::kWidth * Video::kHeight), cpu(*this),
       soundCpu(*this), video(roms.tiles, roms.sprites), m_roms(roms), m_board(board) {
+    // (another set of the game than the one translated, game.cfg's other_set: the translated code leaves the instructions
+    // that set has changed to the interpreter, tools/recomp.py --other-programs)
+    cpu.patched = !roms.played.empty() && roms.played != roms.set;
     // the sprite banks: the 171-5358 boards' (MAME's alternate_banklist), or one for each
     static const uint8_t banks5358[16] = {0, 255, 255, 255, 255, 255, 255, 3, 255, 255, 255, 2, 255, 1, 0, 255};
     for (int i = 0; i < 16; i++) {

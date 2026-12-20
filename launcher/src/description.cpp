@@ -11,9 +11,11 @@
 
 #include <zlib.h>
 
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -24,6 +26,14 @@ struct RomFile {
     uint32_t crc;
     uint32_t size;
     const char *name;
+};
+
+// Another set of the game its program plays (game.cfg's other_set: another region of the same code), with all its files
+struct OtherSetInfo {
+    const char *id;   // MAME's name of it: given to the game as --rom-set
+    const char *name; // MAME's description of it
+    const RomFile *files;
+    size_t count;
 };
 
 struct GameInfo {
@@ -39,6 +49,8 @@ struct GameInfo {
     const char *logo;        // its logo's name at Collection::logos_url, the same way, or ""
     const RomFile *files;
     size_t count;
+    const OtherSetInfo *others; // (otherCount of them)
+    size_t otherCount;
 };
 
 } // namespace
@@ -69,48 +81,82 @@ bool FileCrc(const std::filesystem::path &path, uint32_t &crc, uint64_t &size) {
     return true;
 }
 
+// A set's name in the list of a file's sets: what MAME's name of it has in its first brackets ("Golden Axe (set 4, Japan)
+// (bootleg...)": "Set 4, Japan"), or the whole name
+std::string short_name(const std::string &name) {
+    const size_t open = name.find('('), close = name.find(')', open == std::string::npos ? 0 : open);
+    if (open == std::string::npos || close == std::string::npos || close == open + 1) {
+        return name;
+    }
+    std::string inside = name.substr(open + 1, close - open - 1);
+    inside[0] = static_cast<char>(toupper(static_cast<unsigned char>(inside[0])));
+    return inside;
+}
+
 // The set at `path` (an archive: each file found by its CRC32, so the merged set's archive does too; or a folder of
 // its files, by their names) against the game's list of files
 launcher::FileCheck check_set(const GameInfo &game, const std::string &path) {
     launcher::FileCheck result;
     std::error_code error;
     const std::filesystem::path where = std::filesystem::u8path(path);
-    size_t found = 0;
-    std::string firstMissing;
+    // (how many of a list of files are there, and the first that is not)
+    std::function<size_t(const RomFile *, size_t, std::string &)> count;
+    std::map<uint32_t, uint64_t> crcs;
     if (std::filesystem::is_directory(where, error)) {
-        for (size_t i = 0; i < game.count; i++) {
-            uint32_t crc = 0;
-            uint64_t size = 0;
-            if (FileCrc(where / game.files[i].name, crc, size) && crc == game.files[i].crc && size == game.files[i].size) {
-                found++;
-            } else if (firstMissing.empty()) {
-                firstMissing = game.files[i].name;
+        count = [&where](const RomFile *files, size_t n, std::string &firstMissing) {
+            size_t found = 0;
+            for (size_t i = 0; i < n; i++) {
+                uint32_t crc = 0;
+                uint64_t size = 0;
+                if (FileCrc(where / files[i].name, crc, size) && crc == files[i].crc && size == files[i].size) {
+                    found++;
+                } else if (firstMissing.empty()) {
+                    firstMissing = files[i].name;
+                }
             }
-        }
+            return found;
+        };
     } else {
         recomp::Archive archive;
         if (!archive.Open(path)) {
             result.message = "Not a ROM set: a .zip or .7z archive, or a folder of the set's files.";
             return result;
         }
-        std::map<uint32_t, uint64_t> crcs;
         for (const recomp::Archive::Entry &e : archive.entries) {
             if (e.hasCrc) {
                 crcs[e.crc] = e.size;
             }
         }
-        for (size_t i = 0; i < game.count; i++) {
-            auto it = crcs.find(game.files[i].crc);
-            if (it != crcs.end() && it->second == game.files[i].size) {
-                found++;
-            } else if (firstMissing.empty()) {
-                firstMissing = game.files[i].name;
+        count = [&crcs](const RomFile *files, size_t n, std::string &firstMissing) {
+            size_t found = 0;
+            for (size_t i = 0; i < n; i++) {
+                auto it = crcs.find(files[i].crc);
+                if (it != crcs.end() && it->second == files[i].size) {
+                    found++;
+                } else if (firstMissing.empty()) {
+                    firstMissing = files[i].name;
+                }
             }
+            return found;
+        };
+    }
+    std::string firstMissing;
+    const size_t found = count(game.files, game.count, firstMissing);
+    // (the versions of the game the file has: its own set, and each other set of it whose files are all there; with
+    // two or more the player chooses, and the game is told which with --rom-set)
+    if (found == game.count) {
+        result.versions.push_back({game.id, short_name(game.rom_name), std::string(game.rom_name) + ": every file is there."});
+    }
+    for (size_t n = 0; n < game.otherCount; n++) {
+        std::string none;
+        const OtherSetInfo &other = game.others[n];
+        if (count(other.files, other.count, none) == other.count) {
+            result.versions.push_back({other.id, short_name(other.name), std::string(other.name) + ": every file is there."});
         }
     }
-    if (found == game.count) {
+    if (!result.versions.empty()) {
         result.result = launcher::FileCheck::Result::Good;
-        result.message = std::string(game.rom_name) + ": every file is there.";
+        result.message = result.versions[0].full;
     } else if (found == 0) {
         result.message = std::string("Not this game's set: none of its ") + std::to_string(game.count) + " files is in it.";
     } else {
@@ -148,6 +194,10 @@ std::vector<std::string> arguments_of(const GameInfo &game, const launcher::Laun
     // (the game's settings, and its saves folder: save states, the last screen the Library shows, screenshots)
     std::vector<std::string> args = {game.id, "--rom", launch.file, "--settings", (launch.folder / "settings.ini").u8string(),
                                      "--saves", (launch.folder / "saves").u8string()};
+    if (!launch.file_version.empty() && launch.file_version != game.id) {
+        args.push_back("--rom-set");
+        args.push_back(launch.file_version);
+    }
     if (launch.on("fullscreen")) {
         args.push_back("--fullscreen");
     }
@@ -166,6 +216,7 @@ launcher::Description describe_game(const GameInfo &game) {
     d.file_not_set_up = "The game isn't set up yet. Open the launcher (without --play) once to choose its ROM set.";
     d.file_filter = {"ROM set", "zip;7z"};
     d.file_key = "rom";
+    d.file_versions = "Set";
     d.check = [&game](const std::string &path) { return check_set(game, path); };
     d.check_on_thread = true;
     d.candidates = [&game](const std::filesystem::path &folder) { return candidates_of(game, folder); };

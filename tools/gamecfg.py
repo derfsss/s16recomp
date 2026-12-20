@@ -40,6 +40,32 @@ def files(game):
     return list(seen.values())
 
 
+def other_sets(game):
+    """game.cfg's other_set lines: (set, name, its files as files() gives them: roms.txt's, with its own in their places)"""
+    out = []
+    with open(os.path.join(ROOT, "games", game, "game.cfg"), encoding="utf-8") as f:
+        cfg_lines = [line.strip() for line in f]
+    for line in cfg_lines:
+        if not line.startswith("other_set") or "=" not in line:
+            continue
+        fields = [t.strip() for t in line.split("=", 1)[1].split("|")]
+        replace = {}
+        for spec in fields[2:]:
+            region, offset, name, crc = spec.split()
+            replace[(region, offset)] = (crc.lower(), name)
+        seen = {}
+        with open(os.path.join(ROOT, "games", game, "roms.txt"), encoding="utf-8") as f:
+            for raw in f:
+                parts = raw.split("#", 1)[0].split()
+                if len(parts) < 6:
+                    continue
+                pieces = 1 + sum(1 for more in parts[6:] if more.startswith("+"))
+                crc, name = replace.get((parts[0], parts[1]), (parts[4].lower(), parts[5]))
+                seen.setdefault(name, (crc, int(parts[3], 16) * pieces, name))
+        out.append((fields[0], fields[1], list(seen.values())))
+    return out
+
+
 def c_string(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -51,17 +77,29 @@ def collection(out, games):
         for crc, size, name in files(game):
             lines.append("    {0x%s, 0x%X, %s}," % (crc, size, c_string(name)))
         lines.append("};")
+        others = other_sets(game)
+        for n, (_, _, other_files) in enumerate(others):
+            lines.append("static const RomFile k%sOther%dFiles[] = {" % (game.capitalize(), n))
+            for crc, size, name in other_files:
+                lines.append("    {0x%s, 0x%X, %s}," % (crc, size, c_string(name)))
+            lines.append("};")
+        lines.append("static const OtherSetInfo k%sOthers[] = {" % game.capitalize())
+        for n, (other, name, _) in enumerate(others):
+            lines.append("    {%s, %s, k%sOther%dFiles, sizeof k%sOther%dFiles / sizeof k%sOther%dFiles[0]}," % (
+                c_string(other), c_string(name), game.capitalize(), n, game.capitalize(), n, game.capitalize(), n))
+        lines.append("    {nullptr, nullptr, nullptr, 0},")
+        lines.append("};")
     lines += ["", "static const GameInfo kGames[] = {"]
     # (in the order of their names, as the player reads them)
     for game in sorted(games, key=lambda g: config(g).get("name", g).lower()):
         cfg = config(game)
         rotate = cfg.get("rotate", "0")
         orientation = "Tate" if rotate in ("90", "270") else "Yoko"
-        lines.append("    {%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, k%sFiles, sizeof k%sFiles / sizeof k%sFiles[0]}," % (
+        lines.append("    {%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, k%sFiles, sizeof k%sFiles / sizeof k%sFiles[0], k%sOthers, %d}," % (
             c_string(game), c_string(cfg.get("name", game)), c_string(cfg.get("released", "")),
             c_string(cfg.get("maker", "")), c_string(cfg.get("rom_name", "")), c_string(cfg.get("zip", game)),
             c_string(orientation), c_string(cfg.get("genre", "")), c_string(cfg.get("cover", "")), c_string(cfg.get("logo", "")),
-            game.capitalize(), game.capitalize(), game.capitalize()))
+            game.capitalize(), game.capitalize(), game.capitalize(), game.capitalize(), len(other_sets(game))))
     lines.append("};")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     text = "\n".join(lines) + "\n"

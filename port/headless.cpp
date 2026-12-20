@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp headless: runs a game with no window, and saves its RAM and pictures at the frames given, named as
 // tools/mame_dump.lua names MAME's, for tools/compare.py.
-//   headless <set> <folder> <frame>[,<frame>...] [--rom <folder or archive>] [--dsw1 XX] [--dsw2 XX] [--inputs <file>]
+//   headless <set> <folder> <frame>[,<frame>...] [--rom <folder or archive>] [--rom-set <set>] [--dsw1 XX] [--dsw2 XX] [--inputs <file>]
 //            [--auto <seed>]
 //            [--wav <file>] [--log-mapper] [--log-open-bus] [--mode interpreter|blocks|native|check]
 //            [--record-entries <file>] [--dump-program <file>] [--state-test <frame>]
 // <folder> "-": nothing saved (a run for its other outputs).
 // --rom: the set's folder or archive (.zip, .7z; a merged set's too), in place of rom/<set>/.
+// --rom-set: one of game.cfg's other_set (another region of the game) to play, or the game's own.
 // --inputs: lines "<frame> <SERVICE> <P1> <P2>" (hex, active low): from the end of that frame on, those inputs, as
 // tools/mame_dump.lua takes them in MAME.
 // --auto: made-up play from the seed: coins and starts now and then, and the players' controls changed at random.
@@ -68,6 +69,8 @@ int main(int argc, char **argv) {
     for (int i = 4; i + 1 < argc; i++) {
         if (!strcmp(argv[i], "--rom")) {
             romPath = argv[i + 1];
+        } else if (!strcmp(argv[i], "--rom-set")) {
+            roms.only = argv[i + 1]; // (one of game.cfg's other_set, or the game's own)
         }
     }
     if (!s16::LoadRoms("games", romPath, set, roms)) {
@@ -118,6 +121,8 @@ int main(int argc, char **argv) {
             machine.logMapper = true;
         } else if (!strcmp(argv[i], "--log-open-bus")) {
             logOpenBus = true;
+        } else if (!strcmp(argv[i], "--rom-set") && i + 1 < argc) {
+            i++;
         } else if (!strcmp(argv[i], "--rom") && i + 1 < argc) {
             i++; // (read above)
         } else if (!strcmp(argv[i], "--auto") && i + 1 < argc) {

@@ -32,6 +32,17 @@ Esc or F1 (or a gamepad's Guide, or Start and Back together) opens the in-game m
 display and the board's own settings (its DIP switches), Reset and Quit. P pauses, F12 takes a screenshot, F11 or
 Alt+Enter switches full screen, F2 is the operator's test switch.
 
+### Other regions of a game
+
+Some games' other MAME sets are other regions of the same program (Golden Axe's Japanese set, say). game.cfg lists them
+(`other_set`), and the game plays any of them: its own set is looked for first, then each other set whose files are
+all there; `--rom-set <set>` asks for one. The launcher shows a Set choice when a ROM set has more than one.
+
+The translation covers them all: `make translate` reads each other set's program as well (from `rom/<set>/`, which
+needs their files too), and the instructions a set has changed are left to the interpreter while that set plays. A
+set costs only those instructions; the code that loads other sets is about 20 KB, once.
+`python3 tools/othersets.py <mame> <set> <merged set's archive>` finds the sets that qualify and prints their lines.
+
 ### The launcher
 
 `launcher/` builds a launcher for all the games (CMake; it is the launcher cps2recomp's ports share). It finds each
