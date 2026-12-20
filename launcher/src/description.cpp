@@ -31,6 +31,8 @@ struct GameInfo {
     const char *rom_name;    // MAME's name of the set
     const char *zip;         // the merged set's archive it is in (its parent's), as MAME keeps them
     const char *orientation; // "Tate" or "Yoko"
+    const char *genre;       // for the Library's Genre filter, or ""
+    const char *cover;       // its cover's name at Collection::covers_url (several apart by "||"), or "": none
     const RomFile *files;
     size_t count;
 };
@@ -163,6 +165,8 @@ launcher::Description describe_game(const GameInfo &game) {
     // (a ROM set shipped beside the launcher, in rom/: rom/<set>/ or rom/<zip>.zip)
     d.find_beside = [&game](const std::filesystem::path &install) { return candidates_of(game, install / "rom"); };
     d.arguments = [&game](const launcher::Launch &launch) { return arguments_of(game, launch); };
+    d.features_name = "Settings";
+    d.layout = launcher::Description::Layout::Tabs; // (tabs along the top, the games as a grid, as cps2recomp's)
     d.display = {{"fullscreen", "Full screen", "The game fills the screen. Off: a window.", false, nullptr}};
     d.controls_heading = "WHILE PLAYING";
     d.controls = {{"Player 1", "Arrows: move   Z, X, C, V (or Ctrl, Alt, Space, Shift): the buttons   5: coin   1: start"},
@@ -190,7 +194,13 @@ const launcher::Collection &launcher::describe_collection() {
             c.games.back().released = *game.released ? game.released : nullptr;
             c.games.back().hardware = "System 16B";
             c.games.back().orientation = game.orientation;
+            c.games.back().genre = *game.genre ? game.genre : nullptr;
+            c.games.back().cover_name = *game.cover ? game.cover : nullptr;
         }
+        // (covers, Filter & Sort > Pictures > Cover: each game's box art, downloaded for the player from the libretro
+        // project's MAME thumbnails, by its game.cfg's cover; none is shipped)
+        c.covers_url = "https://raw.githubusercontent.com/libretro-thumbnails/MAME/master/Named_Boxarts/";
+        c.covers_from = "the libretro project's arcade box art";
         return c;
     }();
     return about;
