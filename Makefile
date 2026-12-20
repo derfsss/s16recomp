@@ -7,6 +7,7 @@
 #   make GAME=<set> check-blocks  checks the translated code against the interpreter, block by block
 #   make GAME=<set> window        the game in a window with its translated code (SDL3)
 # Nothing made from the ROMs (work/, build/) is for the repository.
+.DEFAULT_GOAL := all
 CXX ?= g++
 PYTHON ?= python3
 BUILD ?= build
@@ -18,18 +19,36 @@ CPU := cpu/m68k.cpp cpu/z80.cpp
 SOUND := board/sound.cpp board/upd7759.cpp third_party/ymfm_opm.cpp
 RUNTIME := runtime/recomp.cpp
 RUNTIME_H := runtime/native.h runtime/lift.h
+
+# The reader of the player's archives (recomp-common/archive.h: .zip and .7z; zlib and the LZMA SDK, compiled as C)
+CC ?= gcc
+CFLAGS ?= -O2
+ZLIB_CFLAGS ?=
+ZLIB_LIBS ?= -lz
+LZMA := 7zAlloc 7zArcIn 7zBuf 7zCrc 7zCrcOpt 7zDec 7zStream Bcj2 Bra Bra86 BraIA64 CpuArch Delta Lzma2Dec LzmaDec Ppmd7 Ppmd7Dec
+ARCHIVE := $(BUILD)/archive/archive.o $(patsubst %,$(BUILD)/archive/%.o,$(LZMA))
+ARCHIVE_DEFS := -DZ7_PPMD_SUPPORT -DZ7_EXTRACT_ONLY
+
+$(BUILD)/archive/archive.o: recomp-common/archive.cpp recomp-common/archive.h
+	@mkdir -p $(BUILD)/archive
+	$(CXX) $(CXXFLAGS) -Wno-sign-compare $(ARCHIVE_DEFS) $(ZLIB_CFLAGS) -c -o $@ $<
+
+$(BUILD)/archive/%.o: recomp-common/lzma/%.c
+	@mkdir -p $(BUILD)/archive
+	$(CC) $(CFLAGS) $(ARCHIVE_DEFS) -c -o $@ $<
+
 MACHINE := board/machine.cpp $(BOARD) $(CPU) $(SOUND) $(RUNTIME)
-MACHINE_H := board/machine.h board/sound.h board/upd7759.h cpu/m68k.h $(BOARD_H) $(RUNTIME_H)
+MACHINE_H := board/machine.h board/sound.h board/upd7759.h cpu/m68k.h $(BOARD_H) $(RUNTIME_H) $(ARCHIVE)
 
 all: build/render build/headless
 
-build/render: port/render.cpp $(BOARD) $(BOARD_H)
+build/render: port/render.cpp $(BOARD) $(BOARD_H) $(ARCHIVE)
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) -o $@ port/render.cpp $(BOARD)
+	$(CXX) $(CXXFLAGS) -o $@ port/render.cpp $(BOARD) $(ARCHIVE) $(ZLIB_LIBS)
 
 build/headless: port/headless.cpp $(MACHINE) $(MACHINE_H) runtime/no_blocks.cpp
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) -o $@ port/headless.cpp $(MACHINE) runtime/no_blocks.cpp
+	$(CXX) $(CXXFLAGS) -o $@ port/headless.cpp $(MACHINE) runtime/no_blocks.cpp $(ARCHIVE) $(ZLIB_LIBS)
 
 .PHONY: all
 
@@ -64,11 +83,11 @@ GAME_CXXFLAGS = $(CXXFLAGS) -I$(GEN) -Iruntime -DS16_GAME='"$(GAME)"'
 
 $(BUILD)/$(GAME)/headless: translate port/headless.cpp $(MACHINE) $(MACHINE_H)
 	@mkdir -p $(BUILD)/$(GAME)
-	$(CXX) $(GAME_CXXFLAGS) -o $@ port/headless.cpp $(MACHINE) $(GEN)/native_*.cpp
+	$(CXX) $(GAME_CXXFLAGS) -o $@ port/headless.cpp $(MACHINE) $(GEN)/native_*.cpp $(ARCHIVE) $(ZLIB_LIBS)
 
 $(BUILD)/$(GAME)/check: translate port/headless.cpp $(MACHINE) $(MACHINE_H)
 	@mkdir -p $(BUILD)/$(GAME)
-	$(CXX) $(GAME_CXXFLAGS) -DCPS2RECOMP_CHECK -o $@ port/headless.cpp $(MACHINE) $(GEN)/native_*.cpp
+	$(CXX) $(GAME_CXXFLAGS) -DCPS2RECOMP_CHECK -o $@ port/headless.cpp $(MACHINE) $(GEN)/native_*.cpp $(ARCHIVE) $(ZLIB_LIBS)
 
 port: $(BUILD)/$(GAME)/headless $(BUILD)/$(GAME)/check
 
@@ -99,13 +118,18 @@ window: $(BUILD)/s16recomp
 
 $(BUILD)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) runtime/no_blocks.cpp
 	@mkdir -p $(BUILD)
-	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) runtime/no_blocks.cpp $(WINDOW_LDFLAGS) $(SDL_LIBS)
+	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) runtime/no_blocks.cpp $(ARCHIVE) $(WINDOW_LDFLAGS) $(SDL_LIBS) $(ZLIB_LIBS)
 else
 window: $(BUILD)/$(GAME)/s16recomp
 
-$(BUILD)/$(GAME)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) $(GEN)/native_table.cpp
+# (the game's game.cfg and roms.txt built into its program)
+$(BUILD)/$(GAME)/game_files.h: games/$(GAME)/game.cfg games/$(GAME)/roms.txt tools/gamecfg.py
 	@mkdir -p $(BUILD)/$(GAME)
-	$(CXX) $(GAME_CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) $(GEN)/native_*.cpp $(WINDOW_LDFLAGS) $(SDL_LIBS)
+	python3 tools/gamecfg.py --embed $@ $(GAME)
+
+$(BUILD)/$(GAME)/s16recomp: port/main.cpp $(MACHINE) $(MACHINE_H) $(GEN)/native_table.cpp $(BUILD)/$(GAME)/game_files.h
+	@mkdir -p $(BUILD)/$(GAME)
+	$(CXX) $(GAME_CXXFLAGS) -I$(BUILD)/$(GAME) $(SDL_CFLAGS) -o $@ port/main.cpp $(MACHINE) $(GEN)/native_*.cpp $(ARCHIVE) $(WINDOW_LDFLAGS) $(SDL_LIBS) $(ZLIB_LIBS)
 endif
 
 .PHONY: window

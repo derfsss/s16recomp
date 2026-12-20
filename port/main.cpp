@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp: a game in a window (SDL3), with keyboard or gamepad and sound.
-//   s16recomp [<set>] [--dsw1 XX] [--dsw2 XX] [--scale N]
+//   s16recomp [<set>] [--rom <folder or archive>] [--fullscreen] [--mute] [--dsw1 XX] [--dsw2 XX] [--scale N]
+// The set's files: --rom's folder, .zip or .7z (MAME's merged set's too), else rom/<set>/ beside the program. A build
+// with one game's translated code has that game's game.cfg and roms.txt built in; any other set's are read from games/.
+// (--settings FILE and --list-features are the launcher's: nothing in the one is this program's yet, and it has no
+// features to list.)
 // Keys: arrows; Z, X, C (or left Ctrl, left Alt, Space) the three buttons; 5 a coin, 1 start; F2 the test switch;
 // Esc to quit. A gamepad: the stick or pad, West/South/East the buttons, Back a coin, Start start.
+#ifdef S16_GAME
+#include "game_files.h" // (tools/gamecfg.py --embed: the game's game.cfg and roms.txt)
+#endif
 #include "../board/machine.h"
 #include "../runtime/native.h"
 
@@ -90,6 +97,8 @@ int main(int argc, char **argv) {
 #endif
     int scale = 3;
     int dsw1 = -1, dsw2 = -1;
+    std::string romPath;    // (--rom: the set's folder or archive; else rom/<set>/ beside the program)
+    bool fullscreen = false, mute = false;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--dsw1") && i + 1 < argc) {
             dsw1 = static_cast<int>(strtoul(argv[++i], nullptr, 16));
@@ -97,6 +106,16 @@ int main(int argc, char **argv) {
             dsw2 = static_cast<int>(strtoul(argv[++i], nullptr, 16));
         } else if (!strcmp(argv[i], "--scale") && i + 1 < argc) {
             scale = atoi(argv[++i]);
+        } else if (!strcmp(argv[i], "--rom") && i + 1 < argc) {
+            romPath = argv[++i];
+        } else if (!strcmp(argv[i], "--settings") && i + 1 < argc) {
+            ++i; // (the launcher's settings file: nothing in it is this program's yet)
+        } else if (!strcmp(argv[i], "--fullscreen")) {
+            fullscreen = true;
+        } else if (!strcmp(argv[i], "--mute")) {
+            mute = true;
+        } else if (!strcmp(argv[i], "--list-features")) {
+            return 0; // (the launcher asks which features the game has: none yet)
         } else if (argv[i][0] != '-') {
             set = argv[i];
         }
@@ -106,11 +125,19 @@ int main(int argc, char **argv) {
     // is run from the source tree's build folder, the current folder's)
     const char *basePath = SDL_GetBasePath();
     std::string base = basePath ? basePath : "";
-    if (!std::ifstream(base + "games/" + set + "/game.cfg")) {
+    if (!std::ifstream(base + "games/" + set + "/game.cfg") && !SDL_GetPathInfo((base + "rom").c_str(), nullptr)) {
         base.clear();
     }
     s16::Roms roms;
-    if (!s16::LoadRoms(base + "games", base + "rom/" + set, set, roms)) {
+    const std::string romFrom = romPath.empty() ? base + "rom/" + set : romPath;
+#ifdef S16_GAME
+    // (its own game's game.cfg and roms.txt are built in: no games/ folder is needed for it)
+    const bool loaded = set == S16_GAME ? s16::LoadRomsFrom(kGameCfg, kRomsTxt, romFrom, set, roms)
+                                        : s16::LoadRoms(base + "games", romFrom, set, roms);
+#else
+    const bool loaded = s16::LoadRoms(base + "games", romFrom, set, roms);
+#endif
+    if (!loaded) {
         return 1;
     }
     s16::Machine::RomBoard board;
@@ -148,8 +175,9 @@ int main(int argc, char **argv) {
     }
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
-    if (!SDL_CreateWindowAndRenderer("s16recomp", s16::Video::kWidth * scale, s16::Video::kHeight * scale,
-                                     SDL_WINDOW_RESIZABLE, &window, &renderer)) {
+    const std::string title = roms.Config("name", set);
+    if (!SDL_CreateWindowAndRenderer(title.c_str(), s16::Video::kWidth * scale, s16::Video::kHeight * scale,
+                                     SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
         fprintf(stderr, "SDL_CreateWindowAndRenderer: %s\n", SDL_GetError());
         return 1;
     }
@@ -159,9 +187,11 @@ int main(int argc, char **argv) {
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
     const SDL_AudioSpec spec{SDL_AUDIO_S16, 1, static_cast<int>(s16::Sound::kSampleRate)};
-    SDL_AudioStream *audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
+    SDL_AudioStream *audio = mute ? nullptr : SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
     if (audio) {
         SDL_ResumeAudioStreamDevice(audio);
+    } else if (mute) {
+        // (the launcher's Muted: no sound device at all)
     } else {
         fprintf(stderr, "no sound: %s\n", SDL_GetError());
     }

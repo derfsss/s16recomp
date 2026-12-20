@@ -10,22 +10,33 @@ YM2151 and uPD7759 sound on a Z80) run alongside it.
 
 ## Trying it
 
-```sh
-python3 tools/getroms.py shinobi5 /path/to/shinobi.zip   # copies the set's files into rom/shinobi5/
-make window                                              # needs SDL3 (on Windows, MSYS2's UCRT64 shell)
-build/s16recomp shinobi5                                 # or another set in games/
-```
-
-That runs the game in the interpreter. With its code translated (Linux or WSL for the first two steps):
+Each game is a program of its own, with its translated code built in (Linux or WSL for the first two steps; the
+last from MSYS2's UCRT64 shell on Windows, and SDL3):
 
 ```sh
 make GAME=shinobi5 port       # translates the program (game.cfg's program_map says where it is)
 make GAME=shinobi5 explore    # made-up play: adds the places reached to games/shinobi5/entries.txt; then port again
-make GAME=shinobi5 window     # build/shinobi5/s16recomp, which runs Shinobi translated
+make GAME=shinobi5 window     # build/shinobi5/s16recomp
+build/shinobi5/s16recomp --rom /path/to/shinobi.zip
 ```
+
+`--rom` takes the set as MAME keeps it: a `.zip` or `.7z` (a merged set's archive too, as `shinobi.zip` for
+shinobi5), or a folder of its files. Without it the program looks in `rom/<set>/` beside itself. `make window`
+alone builds `build/s16recomp`, which runs any set in `games/` in the interpreter.
 
 Keys: arrows; Z, X and C (or left Ctrl, left Alt and Space) the three buttons; 5 a coin; 1 start; Esc to quit. A
 gamepad works too.
+
+### The launcher
+
+`launcher/` builds a launcher for all the games (CMake; it is the launcher cps2recomp's ports share). It finds each
+game's ROM set in a folder the player chooses, checks it, and starts the game. Each game's program goes beside it,
+named by its set (`shinobi5`, `goldnaxe3d`...); on AmigaOS 4 in a `games` drawer beside it.
+
+```sh
+cmake -S launcher -B build/launcher && cmake --build build/launcher        # build/launcher/s16recomp-launcher
+OS4_IMAGE=... tools/amigaos4/build.sh launcher                              # AmigaOS 4
+```
 
 **No game files are included, and none can be committed.** You need your own copy of each game's arcade ROM set,
 from a board you own. Nothing made from the game's data (translated code, captures, ROM images) goes in the

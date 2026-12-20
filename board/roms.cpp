@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "roms.h"
 
+#include "../recomp-common/archive.h"
+
 #include <cstdio>
+#include <memory>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -17,18 +20,61 @@ static bool ReadFile(const std::string &path, std::vector<uint8_t> &data) {
     return true;
 }
 
-bool LoadRoms(const std::string &gamesDir, const std::string &romDir, const std::string &set, Roms &roms) {
+namespace {
+// Where the set's files are: a folder (each by its name) or an archive, .zip, .7z or .rar (each by its CRC32, so a
+// merged set's archive does too; by its name if the archive gives no CRC)
+class Source {
+public:
+    explicit Source(const std::string &path) : m_path(path) {
+        auto archive = std::make_unique<recomp::Archive>();
+        if (archive->Open(path)) {
+            m_archive = std::move(archive);
+        }
+    }
+    bool Read(const std::string &name, uint32_t crc, std::vector<uint8_t> &data) const {
+        if (!m_archive) {
+            return ReadFile(m_path + "/" + name, data);
+        }
+        for (const recomp::Archive::Entry &e : m_archive->entries) {
+            if (e.hasCrc ? e.crc == crc : (e.name == name || EndsWith(e.name, "/" + name))) {
+                return m_archive->Read(e, data);
+            }
+        }
+        return false;
+    }
+
+private:
+    static bool EndsWith(const std::string &s, const std::string &end) {
+        return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
+    }
+    std::string m_path;
+    std::unique_ptr<recomp::Archive> m_archive;
+};
+} // namespace
+
+bool LoadRoms(const std::string &gamesDir, const std::string &romDir, const std::string &set, Roms &roms,
+              std::vector<std::string> *missingFiles) {
+    std::string cfg, list;
+    for (auto [name, text] : {std::pair{"game.cfg", &cfg}, std::pair{"roms.txt", &list}}) {
+        std::vector<uint8_t> data;
+        if (!ReadFile(gamesDir + "/" + set + "/" + name, data)) {
+            fprintf(stderr, "no %s/%s/%s\n", gamesDir.c_str(), set.c_str(), name);
+            return false;
+        }
+        text->assign(data.begin(), data.end());
+    }
+    return LoadRomsFrom(cfg, list, romDir, set, roms, missingFiles);
+}
+
+bool LoadRomsFrom(const std::string &cfgText, const std::string &listText, const std::string &romDir, const std::string &set,
+                  Roms &roms, std::vector<std::string> *missingFiles) {
     roms.set = set;
     std::map<std::string, std::vector<uint8_t> *> regions = {
         {"maincpu", &roms.maincpu}, {"tiles", &roms.tiles}, {"sprites", &roms.sprites}, {"soundcpu", &roms.soundcpu}};
 
     // the region sizes, from game.cfg
     {
-        std::ifstream cfg(gamesDir + "/" + set + "/game.cfg");
-        if (!cfg) {
-            fprintf(stderr, "no %s/%s/game.cfg\n", gamesDir.c_str(), set.c_str());
-            return false;
-        }
+        std::istringstream cfg(cfgText);
         std::string line;
         while (std::getline(cfg, line)) {
             line = line.substr(0, line.find('#'));
@@ -49,11 +95,9 @@ bool LoadRoms(const std::string &gamesDir, const std::string &romDir, const std:
         }
     }
 
-    std::ifstream list(gamesDir + "/" + set + "/roms.txt");
-    if (!list) {
-        fprintf(stderr, "no %s/%s/roms.txt\n", gamesDir.c_str(), set.c_str());
-        return false;
-    }
+    std::istringstream list(listText);
+    const Source source(romDir);
+    std::vector<std::string> missing;
     std::string line;
     while (std::getline(list, line)) {
         std::istringstream in(line.substr(0, line.find('#')));
@@ -68,9 +112,10 @@ bool LoadRoms(const std::string &gamesDir, const std::string &romDir, const std:
         }
         std::vector<uint8_t> &dest = *it->second;
         std::vector<uint8_t> data;
-        if (!ReadFile(romDir + "/" + name, data)) {
-            fprintf(stderr, "missing %s/%s\n", romDir.c_str(), name.c_str());
-            return false;
+        if (!source.Read(name, static_cast<uint32_t>(std::stoul(crc, nullptr, 16)), data)) {
+            fprintf(stderr, "%s: no %s (CRC %s)\n", romDir.c_str(), name.c_str(), crc.c_str());
+            missing.push_back(name);
+            continue;
         }
         // (the file's first piece goes at `offset`; each "+OFFSET" after the name takes the next piece: ROM_CONTINUE)
         std::vector<size_t> places = {std::stoul(offset, nullptr, 16)};
@@ -96,7 +141,10 @@ bool LoadRoms(const std::string &gamesDir, const std::string &romDir, const std:
             }
         }
     }
-    return true;
+    if (missingFiles) {
+        *missingFiles = missing;
+    }
+    return missing.empty();
 }
 
 } // namespace s16

@@ -9,6 +9,39 @@ version; each file says what was changed.
 
 `board/sound.cpp` follows cps2recomp's `machine/cps1_sound.cpp` (the same licence).
 
+## recomp-common, and the launcher
+
+`recomp-common/` is cps2recomp's copy of [recomp-common](https://github.com/tmcleroy/recomp-common) (the launcher, the
+settings rules and the ROM archive reader; copyright (C) 2026 Tommy McLeroy, GPL-3.0), unchanged, as cps2recomp's
+AmigaOS 4 branch has it (`recomp-common/COMMIT` says which). Its launcher descends from the launcher of
+[wiiparty-recomp](https://github.com/arelkair/wiiparty-recomp) by arelkair (GPL-3.0-or-later):
+`launcher/src/ui.cpp`, `ui.h` and `embedded.h` are that project's files nearly unchanged and are marked
+GPL-3.0-or-later; `main.cpp`, parts of `app.cpp`, `game_process.cpp` and `embed_fonts.cmake` follow it.
+s16recomp's own part of the launcher is `launcher/` and `tools/gamecfg.py`.
+
+The ROM sets' `.7z` archives are read (`recomp-common/archive.cpp`) with the 7z decoder of Igor Pavlov's
+[LZMA SDK](https://www.7-zip.org/sdk.html), kept unchanged in `recomp-common/lzma/` and compiled into every game's
+program and the launcher. The LZMA SDK is in the public domain.
+
+`recomp-common/launcher/flags.png` (compiled into the launcher) holds every ISO country's flag from
+[flag-icons](https://github.com/lipis/flag-icons) 7.2.3, Copyright (c) 2013 Panayiotis Lipiridis, MIT License
+(`recomp-common/launcher/flags-LICENSE.txt`); `recomp-common/launcher/src/countries.h` has their names from it.
+
+### Downloaded when the launcher is built, or the system's
+
+None of these is stored in this repository.
+
+| Component | License | Used for |
+| --- | --- | --- |
+| [SDL 3](https://libsdl.org) | zlib. Copyright (C) 1997-2026 Sam Lantinga | Window, input and sound (games and launcher), linked in |
+| [Dear ImGui](https://github.com/ocornut/imgui) 1.92.9b | MIT. Copyright (c) 2014-2026 Omar Cornut | The launcher's interface |
+| [Inter](https://rsms.me/inter/) 4.1 | SIL Open Font License 1.1. Copyright (c) 2016 The Inter Project Authors | The launcher's font, compiled in |
+| [stb_image](https://github.com/nothings/stb) | MIT or public domain. Sean Barrett | The launcher's pictures (JPEG) |
+| [zlib](https://zlib.net) | zlib. Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler | Reading a ROM set's `.zip`; the system's |
+
+On AmigaOS 4 the launcher also links the SDK's libcurl and OpenSSL (`recomp-common/launcher/src/amiga_curl.cpp`),
+which s16recomp's launcher does not use: it has no updates, covers or online play.
+
 ## ymfm
 
 `third_party/ymfm*` is [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles (BSD-3-Clause, the licence

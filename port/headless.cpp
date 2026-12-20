@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp headless: runs a game with no window, and saves its RAM and pictures at the frames given, named as
 // tools/mame_dump.lua names MAME's, for tools/compare.py.
-//   headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--auto <seed>]
+//   headless <set> <folder> <frame>[,<frame>...] [--rom <folder or archive>] [--dsw1 XX] [--dsw2 XX] [--inputs <file>]
+//            [--auto <seed>]
 //            [--wav <file>] [--log-mapper] [--log-open-bus] [--mode interpreter|blocks|native|check]
 //            [--record-entries <file>] [--dump-program <file>]
 // <folder> "-": nothing saved (a run for its other outputs).
+// --rom: the set's folder or archive (.zip, .7z; a merged set's too), in place of rom/<set>/.
 // --inputs: lines "<frame> <SERVICE> <P1> <P2>" (hex, active low): from the end of that frame on, those inputs, as
 // tools/mame_dump.lua takes them in MAME.
 // --auto: made-up play from the seed: coins and starts now and then, and the players' controls changed at random.
@@ -43,7 +45,8 @@ static void Save(const std::string &path, const std::vector<uint8_t> &data) {
 
 int main(int argc, char **argv) {
     if (argc < 4) {
-        fprintf(stderr, "headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--auto <seed>]\n"
+        fprintf(stderr, "headless <set> <folder> <frame>[,<frame>...] [--rom <path>] [--dsw1 XX] [--dsw2 XX] [--inputs <file>]\n"
+                        "         [--auto <seed>]\n"
                         "         [--wav <file>] [--log-mapper] [--log-open-bus] [--mode interpreter|blocks|native|check]\n"
                         "         [--record-entries <file>] [--dump-program <file>]\n");
         return 2;
@@ -57,7 +60,14 @@ int main(int argc, char **argv) {
         }
     }
     s16::Roms roms;
-    if (!s16::LoadRoms("games", "rom/" + set, set, roms)) {
+    // (the set: rom/<set>/, or --rom's folder or archive)
+    std::string romPath = "rom/" + set;
+    for (int i = 4; i + 1 < argc; i++) {
+        if (!strcmp(argv[i], "--rom")) {
+            romPath = argv[i + 1];
+        }
+    }
+    if (!s16::LoadRoms("games", romPath, set, roms)) {
         return 1;
     }
     s16::Machine::RomBoard board;
@@ -104,6 +114,8 @@ int main(int argc, char **argv) {
             machine.logMapper = true;
         } else if (!strcmp(argv[i], "--log-open-bus")) {
             logOpenBus = true;
+        } else if (!strcmp(argv[i], "--rom") && i + 1 < argc) {
+            i++; // (read above)
         } else if (!strcmp(argv[i], "--auto") && i + 1 < argc) {
             autoSeed = strtol(argv[++i], nullptr, 10);
         } else if (!strcmp(argv[i], "--record-entries") && i + 1 < argc) {

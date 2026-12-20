@@ -122,7 +122,14 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 
   Golden Axe moves one of its program's regions now and then, and runs in the interpreter while it is moved: hence
   its count. Cotton has three instructions that read the open bus (its `interpret` line); no other game has any.
-- Next: the launcher, a test of it on the X5000.
+- **The launcher** (`launcher/`: cps2recomp's shared one, with s16recomp's list of games). It finds each game's set
+  in the player's folder (MAME's merged archives, or the set's own archive or folder), checks every file by its
+  CRC32, and starts the game's program with `--rom`. Each game's program has its game.cfg and roms.txt built in.
+  Seen working on Windows and on the X5000 (Shinobi and Golden Axe, started from it, from MAME's merged zips).
+- The games read `.zip` and `.7z` sets (recomp-common's archive reader), finding each file by its CRC32: all
+  sixteen run the same from MAME's merged zips as from folders.
+- Next: every game built for AmigaOS 4 and tried there; Wrestle War's turned picture in the window; the timing
+  slips (the 68000's cycle counts); sound against MAME.
 
 ## Rules
 
