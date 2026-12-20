@@ -84,12 +84,12 @@ void Apply(const Controls &c, s16::Machine &m) {
 int main(int argc, char **argv) {
     std::string set = "shinobi5";
     int scale = 3;
-    uint8_t dsw1 = 0xFF, dsw2 = 0xFC;
+    int dsw1 = -1, dsw2 = -1;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--dsw1") && i + 1 < argc) {
-            dsw1 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
+            dsw1 = static_cast<int>(strtoul(argv[++i], nullptr, 16));
         } else if (!strcmp(argv[i], "--dsw2") && i + 1 < argc) {
-            dsw2 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
+            dsw2 = static_cast<int>(strtoul(argv[++i], nullptr, 16));
         } else if (!strcmp(argv[i], "--scale") && i + 1 < argc) {
             scale = atoi(argv[++i]);
         } else if (argv[i][0] != '-') {
@@ -101,9 +101,21 @@ int main(int argc, char **argv) {
     if (!s16::LoadRoms("games", "rom/" + set, set, roms)) {
         return 1;
     }
-    s16::Machine machine(roms, s16::Machine::RomBoard::Board5358);
-    machine.dsw1 = dsw1;
-    machine.dsw2 = dsw2;
+    s16::Machine::RomBoard board;
+    if (!s16::Machine::ParseRomBoard(roms.Config("rom_board"), board)) {
+        fprintf(stderr, "games/%s/game.cfg: rom_board %s is not one this board knows\n", set.c_str(), roms.Config("rom_board").c_str());
+        return 1;
+    }
+    s16::Machine machine(roms, board);
+    // (the DIP switches: game.cfg's, MAME's defaults; the command line's over them)
+    machine.dsw1 = static_cast<uint8_t>(std::stoul(roms.Config("dsw1", "FF"), nullptr, 16));
+    machine.dsw2 = static_cast<uint8_t>(std::stoul(roms.Config("dsw2", "FF"), nullptr, 16));
+    if (dsw1 >= 0) {
+        machine.dsw1 = static_cast<uint8_t>(dsw1);
+    }
+    if (dsw2 >= 0) {
+        machine.dsw2 = static_cast<uint8_t>(dsw2);
+    }
     machine.Reset();
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {

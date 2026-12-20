@@ -33,6 +33,15 @@ end
 local frame = 0
 emu.register_frame_done(function()
   frame = frame + 1
+  if frame == 1 then
+    -- (the DIP switches MAME ran with: its defaults, for game.cfg's dsw1 and dsw2)
+    local f = io.open(out .. "/dsw.txt", "w")
+    for _, tag in ipairs({ "DSW1", "DSW2" }) do
+      local port = manager.machine.ioport.ports[":" .. tag]
+      if port then f:write(string.format("%s = %02X\n", string.lower(tag), port:read() & 0xFF)) end
+    end
+    f:close()
+  end
   if inputs[frame] then apply(inputs[frame]) end
   if frames[frame] then
     for _, name in ipairs(shares) do

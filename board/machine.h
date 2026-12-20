@@ -14,6 +14,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace s16 {
@@ -25,7 +26,11 @@ using cps2recomp::Z80Bus;
 
 class Machine : public M68KBus, public Z80Bus {
 public:
-    enum class RomBoard { Board5358 };
+    // The ROM boards (MAME's segas16b_rom_board): where the program's ROMs go, what the mapper's region 2 is, the
+    // sprite and sample banks
+    enum class RomBoard { Board5358Small, Board5358, Board5521, Board5704 };
+    // From game.cfg's rom_board (171-5358-small, 171-5358, 171-5521, 171-5704); false if unknown
+    static bool ParseRomBoard(const std::string &name, RomBoard &board);
 
     Machine(const Roms &roms, RomBoard board);
 
@@ -66,7 +71,7 @@ public:
     void Out(uint16_t port, uint8_t value) override;
 
 private:
-    enum class Kind : uint8_t { Rom, Ram, Io };
+    enum class Kind : uint8_t { Rom, Ram, Io, TileBank };
     // Where a mapper region is, as MAME's compute_region has it: addresses whose bits outside `mirror` fall in
     // start..end. A ROM region reads up to `romEnd`, from `romOffset`, and takes (ignores) writes over its whole range.
     struct Region {

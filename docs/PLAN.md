@@ -1,13 +1,22 @@
 # Plan
 
-## The first game
+## The games
 
-*Shinobi* (set 5, System 16B, unprotected), MAME's `shinobi5`: the plain `system16b` machine, the 171-5358 ROM board
-(`init_generic_5358`), no FD1094 or FD1089 cipher, no 8751. Its files are in a merged `shinobi.zip`.
+| Set | Game | ROM board | Attract mode against MAME (frames 600, 1200, 2400, 3600) |
+| --- | --- | --- | --- |
+| `shinobi5` | Shinobi (set 5, unprotected) | 171-5358 | pictures and video RAM the same to 2400; at 3600 one frame behind (our 3601 is MAME's 3600) |
+| `aliensyn` | Alien Syndrome (set 4, unprotected) | 171-5358, small | pictures and video RAM the same |
+| `altbeast5d` | Altered Beast (set 5, deciphered) | 171-5521 | everything the same, work RAM too |
+| `goldnaxe3d` | Golden Axe (set 3, World, deciphered) | 171-5704 | pictures and video RAM the same |
+| `wb33d` | Wonder Boy III: Monster Lair (set 3, deciphered) | 171-5704 | pictures and video RAM the same (no speech samples on this board) |
 
-Next, on the same machine with no cipher: Alien Syndrome (set 4, `aliensyn`, 171-5358 small), Aurail (set 3,
-`aurail`, 171-5704), Riot City (`riotcity`, 171-5704), Time Scanner (`timescan`, its own init). Then the sets with
-an 8751 (Golden Axe, Altered Beast, Wonder Boy III) and those MAME has decrypted (`*d` clones).
+The deciphered sets (MAME's `*d`) hold the program as the board's FD1094 deciphers it, so the plain board runs
+them. More on the plain board: Aurail, Riot City, Tetris, Cotton, Dynamite Dux, E-SWAT (set 1, Japan), Bay Route,
+Time Scanner, Wrestle War, MVP. Later: the 171-5797 board (its multiplier and comparator: E-SWAT, Golden Axe set 1,
+Dunk Dream), the FD1089 sets, and the 8751 ones.
+
+`tools/mamerom.py` writes a set's `roms.txt` from its `ROM_START` block in MAME's driver; `tools/mame_dump.lua`
+writes the DIP switches MAME runs with (game.cfg's `dsw1`, `dsw2`).
 
 ## The parts
 

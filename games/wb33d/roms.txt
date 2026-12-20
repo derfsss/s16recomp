@@ -1,0 +1,16 @@
+# wb33d: from MAME's ROM_START( wb33d ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   18a898af  bootleg_epr-12137.a7
+maincpu    000001   odd    020000   e3d21248  bootleg_epr-12136.a5
+tiles      000000   whole  010000   dacefb6f  epr-12124.a14
+tiles      010000   whole  010000   9fc36df7  epr-12125.a15
+tiles      020000   whole  010000   a693fd94  epr-12126.a16
+sprites    000001   odd    010000   aeeecfca  epr-12090.b1
+sprites    000000   even   010000   615e4927  epr-12094.b5
+sprites    040001   odd    010000   8409a243  epr-12091.b2
+sprites    040000   even   010000   e774ec2c  epr-12095.b6
+sprites    080001   odd    010000   5c2f0d90  epr-12092.b3
+sprites    080000   even   010000   0cd59d6e  epr-12096.b7
+sprites    0c0001   odd    010000   4891e7bb  epr-12093.b4
+sprites    0c0000   even   010000   e645902c  epr-12097.b8
+soundcpu   000000   whole  008000   0bb901bb  epr-12127.a10

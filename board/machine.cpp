@@ -17,10 +17,22 @@ Machine::Machine(const Roms &roms, RomBoard board)
     : workRam(0x4000), tileRam(0x10000), textRam(0x1000), spriteRam(0x800), paletteRam(0x1000),
       picture(Video::kWidth * Video::kHeight), cpu(*this),
       soundCpu(*this), video(roms.tiles, roms.sprites), m_roms(roms), m_board(board) {
-    // the 171-5358 ROM board's sprite banks (MAME's alternate_banklist)
+    // the sprite banks: the 171-5358 boards' (MAME's alternate_banklist), or one for each
     static const uint8_t banks5358[16] = {0, 255, 255, 255, 255, 255, 255, 3, 255, 255, 255, 2, 255, 1, 0, 255};
-    std::copy(std::begin(banks5358), std::end(banks5358), video.spriteBank);
+    for (int i = 0; i < 16; i++) {
+        video.spriteBank[i] = board == RomBoard::Board5358 || board == RomBoard::Board5358Small ? banks5358[i]
+                                                                                                : static_cast<uint8_t>(i);
+    }
     sound.drq = [this] { soundCpu.Nmi(); };
+}
+
+bool Machine::ParseRomBoard(const std::string &name, RomBoard &board) {
+    if (name == "171-5358-small") board = RomBoard::Board5358Small;
+    else if (name == "171-5358") board = RomBoard::Board5358;
+    else if (name == "171-5521") board = RomBoard::Board5521;
+    else if (name == "171-5704") board = RomBoard::Board5704;
+    else return false;
+    return true;
 }
 
 void Machine::Reset() {
@@ -30,6 +42,8 @@ void Machine::Reset() {
     m_irqFromMapper = 0;
     m_vblankIrq = false;
     m_soundBank = 0x10000;
+    video.tileBank[0] = 0;
+    video.tileBank[1] = 1;
     Remap();
     cpu.Reset(true);
     soundCpu.Reset();
@@ -68,10 +82,20 @@ void Machine::Remap() {
             }
             m_regions.push_back(r);
         };
+        const bool small = m_board == RomBoard::Board5358Small, big = m_board == RomBoard::Board5521 || m_board == RomBoard::Board5704;
         switch (index) {
-        case 0: place(Kind::Rom, 0, 0x20000, 0xFE0000, nullptr, 0x00000); break;
-        case 1: place(Kind::Rom, 0, 0x20000, 0xFE0000, nullptr, 0x20000); break;
-        case 2: place(Kind::Rom, 0, 0x20000, 0xFE0000, nullptr, 0x40000); break;
+        case 0:
+            if (big) place(Kind::Rom, 0, 0x40000, 0xFC0000, nullptr, 0x00000);
+            else place(Kind::Rom, 0, 0x20000, 0xFE0000, nullptr, 0x00000);
+            break;
+        case 1:
+            if (big) place(Kind::Rom, 0, 0x40000, 0xFC0000, nullptr, 0x40000);
+            else place(Kind::Rom, 0, 0x20000, 0xFE0000, nullptr, small ? 0x10000 : 0x20000);
+            break;
+        case 2:
+            if (big) place(Kind::TileBank, 0, 0x10000, 0xFF0000, nullptr, 0); // (the tile banks: written, never read)
+            else place(Kind::Rom, 0, 0x20000, 0xFE0000, nullptr, small ? 0x20000 : 0x40000);
+            break;
         case 3: place(Kind::Ram, 0, 0x4000, ~(0x4000u - 1) & 0xFFFFFF, workRam.data(), 0); break;
         case 4: place(Kind::Ram, 0, 0x800, 0xFFF800, spriteRam.data(), 0); break;
         case 5:
@@ -94,7 +118,7 @@ void Machine::Remap() {
 const Machine::Region *Machine::Find(uint32_t address) const {
     for (const Region &r : m_regions) {
         // (a ROM region reads only as far as its ROM goes: past it, a region further down, or the mapper)
-        if (r.Holds(address) && (r.kind != Kind::Rom || (address & ~r.mirror) <= r.romEnd)) {
+        if (r.Holds(address) && r.kind != Kind::TileBank && (r.kind != Kind::Rom || (address & ~r.mirror) <= r.romEnd)) {
             return &r;
         }
     }
@@ -205,6 +229,7 @@ uint16_t Machine::ReadWord(uint32_t address) {
     }
     case Kind::Ram: return static_cast<uint16_t>((r->ram[at] << 8) | r->ram[at + 1]);
     case Kind::Io: return IoRead(at / 2);
+    case Kind::TileBank: break;
     }
     return 0xFFFF;
 }
@@ -227,6 +252,12 @@ void Machine::WriteWord(uint32_t address, uint16_t value, bool high, bool low) {
                 return;
             case Kind::Io:
                 IoWrite(at / 2, value);
+                return;
+            case Kind::TileBank:
+                // (MAME's rom_5704_bank_w: the low byte sets the bank of tiles 0-0FFF or 1000-1FFF)
+                if (low) {
+                    video.tileBank[(at / 2) & 1] = value & 7;
+                }
                 return;
             }
         }
@@ -258,6 +289,9 @@ uint8_t Machine::Read(uint16_t address) {
         return m_roms.soundcpu[address];
     }
     if (address < 0xE000) {
+        if (m_roms.soundcpu.size() <= 0x10000) {
+            return 0xFF; // (no samples: Wonder Boy III)
+        }
         const uint32_t size = static_cast<uint32_t>(m_roms.soundcpu.size()) - 0x10000;
         return m_roms.soundcpu[0x10000 + (m_soundBank - 0x10000 + address - 0x8000) % size];
     }
@@ -295,13 +329,22 @@ void Machine::Out(uint16_t port, uint8_t value) {
     case 0x00: sound.WriteYm(port & 1, value, soundCpu.cycles); break;
     case 0x40: {
         sound.UpdControl(value, soundCpu.cycles);
-        // the sample ROMs' bank (the 171-5358 board's: D5-D2 a ROM, D1-D0 A15-A14)
+        if (m_roms.soundcpu.size() <= 0x10000) {
+            break; // (no samples to bank)
+        }
+        // the sample ROMs' bank (MAME's upd7759_control_w)
         uint32_t bank = 0;
-        if (!(value & 0x04)) bank = 0x00000;
-        if (!(value & 0x08)) bank = 0x10000;
-        if (!(value & 0x10)) bank = 0x20000;
-        if (!(value & 0x20)) bank = 0x30000;
-        bank += (value & 0x03) * 0x4000;
+        if (m_board == RomBoard::Board5358 || m_board == RomBoard::Board5358Small) {
+            // D5-D2 a ROM's /CS, D1-D0 A15-A14
+            if (!(value & 0x04)) bank = 0x00000;
+            if (!(value & 0x08)) bank = 0x10000;
+            if (!(value & 0x10)) bank = 0x20000;
+            if (!(value & 0x20)) bank = 0x30000;
+            bank += (value & 0x03) * 0x4000;
+        } else {
+            // D3 which ROM, D2-D0 A16-A14
+            bank = ((value & 0x08) >> 3) * 0x20000 + (value & 0x07) * 0x4000;
+        }
         const uint32_t size = static_cast<uint32_t>(m_roms.soundcpu.size()) - 0x10000;
         m_soundBank = 0x10000 + bank % size;
         break;

@@ -1,0 +1,27 @@
+# altbeast5d: from MAME's ROM_START( altbeast5d ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   62c517e1  bootleg_epr-11742.a7
+maincpu    000001   odd    020000   5873f049  bootleg_epr-11741.a5
+tiles      000000   whole  010000   adaa8db5  epr-11722.a14
+tiles      020000   whole  010000   e9ad5e89  epr-11736.b14
+tiles      040000   whole  010000   131a3f9a  epr-11723.a15
+tiles      060000   whole  010000   2e420023  epr-11737.b15
+tiles      080000   whole  010000   6f2ed50a  epr-11724.a16
+tiles      0a0000   whole  010000   de3d6d02  epr-11738.b16
+sprites    000001   odd    010000   f8b3684e  epr-11725.b1
+sprites    000000   even   010000   ae3c2793  epr-11729.b5
+sprites    040001   odd    010000   3cce5419  epr-11726.b2
+sprites    040000   even   010000   3af62b55  epr-11730.b6
+sprites    080001   odd    010000   b0390078  epr-11727.b3
+sprites    080000   even   010000   2a87744a  epr-11731.b7
+sprites    0c0001   odd    010000   f3a43fd8  epr-11728.b4
+sprites    0c0000   even   010000   2fb3e355  epr-11732.b8
+sprites    100001   odd    010000   676be0cb  epr-11717.a1
+sprites    100000   even   010000   802cac94  epr-11733.b10
+sprites    140001   odd    010000   882864c2  epr-11718.a2
+sprites    140000   even   010000   76c704d2  epr-11734.b11
+sprites    180001   odd    010000   339987f7  epr-11719.a3
+sprites    180000   even   010000   4fe406aa  epr-11735.b12
+soundcpu   000000   whole  008000   2b71343b  epr-11671.a10
+soundcpu   010000   whole  020000   bbd7f460  opr-11672.a11
+soundcpu   030000   whole  020000   400c4a36  opr-11673.a12

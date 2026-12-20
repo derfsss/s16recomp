@@ -1,0 +1,17 @@
+# goldnaxe3d: from MAME's ROM_START( goldnaxe3d ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   f8dbae51  bootleg_epr-12525.a7
+maincpu    000001   odd    020000   908e4159  bootleg_epr-12524.a5
+maincpu    040000   even   020000   5001d713  epr-12521.a8
+maincpu    040001   odd    020000   4438ca8e  epr-12519.a6
+tiles      000000   whole  020000   b8a4e7e0  epr-12385.a14
+tiles      020000   whole  020000   25d7d779  epr-12386.a15
+tiles      040000   whole  020000   c7fcadf3  epr-12387.a16
+sprites    000001   odd    020000   119e5a82  mpr-12378.b1 +100001
+sprites    000000   even   020000   1a0e8c57  mpr-12379.b5 +100000
+sprites    040001   odd    020000   bb2c0853  mpr-12380.b2 +140001
+sprites    040000   even   020000   81ba6ecc  mpr-12381.b6 +140000
+sprites    080001   odd    020000   81601c6f  mpr-12382.b3 +180001
+sprites    080000   even   020000   5dbacf7a  mpr-12383.b7 +180000
+soundcpu   000000   whole  008000   399fc5f5  epr-12390.a10
+soundcpu   010000   whole  020000   6218d8e7  mpr-12384.a11

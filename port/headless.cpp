@@ -51,7 +51,15 @@ int main(int argc, char **argv) {
     if (!s16::LoadRoms("games", "rom/" + set, set, roms)) {
         return 1;
     }
-    s16::Machine machine(roms, s16::Machine::RomBoard::Board5358);
+    s16::Machine::RomBoard board;
+    if (!s16::Machine::ParseRomBoard(roms.Config("rom_board"), board)) {
+        fprintf(stderr, "games/%s/game.cfg: rom_board %s is not one this board knows\n", set.c_str(), roms.Config("rom_board").c_str());
+        return 1;
+    }
+    s16::Machine machine(roms, board);
+    // (the DIP switches: game.cfg's, MAME's defaults; the command line's over them)
+    machine.dsw1 = static_cast<uint8_t>(std::stoul(roms.Config("dsw1", "FF"), nullptr, 16));
+    machine.dsw2 = static_cast<uint8_t>(std::stoul(roms.Config("dsw2", "FF"), nullptr, 16));
     struct Inputs {
         uint8_t service, p1, p2;
     };

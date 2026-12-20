@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,12 @@ struct Roms {
     // The bytes as the boards hold them; words are big-endian (the 68000's order) whatever the host's
     std::vector<uint8_t> maincpu, tiles, sprites, soundcpu;
     std::string set;
+    // games/<set>/game.cfg's settings ("key = value"), the region sizes among them
+    std::map<std::string, std::string> config;
+    std::string Config(const std::string &key, const std::string &otherwise = "") const {
+        auto it = config.find(key);
+        return it == config.end() ? otherwise : it->second;
+    }
 };
 
 // Loads the set from `romDir` (the folder of its files) by the list in `gamesDir`/<set>/roms.txt.

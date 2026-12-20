@@ -1,0 +1,23 @@
+# aliensyn: from MAME's ROM_START( aliensyn ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   008000   cb2ad9b3  epr-11083.a4
+maincpu    000001   odd    008000   fe7378d9  epr-11080.a1
+maincpu    010000   even   008000   2e1ec7b1  epr-11084.a5
+maincpu    010001   odd    008000   1308ee63  epr-11081.a2
+maincpu    020000   even   008000   cff78f39  epr-11085.a6
+maincpu    020001   odd    008000   9cdc2a14  epr-11082.a3
+tiles      000000   whole  010000   393bc813  epr-10702.b9
+tiles      010000   whole  010000   6b6dd9f5  epr-10703.b10
+tiles      020000   whole  010000   911e7ebc  epr-10704.b11
+sprites    000001   odd    010000   addf0a90  epr-10709.b1
+sprites    000000   even   010000   ececde3a  epr-10713.b5
+sprites    020001   odd    010000   992369eb  epr-10710.b2
+sprites    020000   even   010000   91bf42fb  epr-10714.b6
+sprites    040001   odd    010000   29166ef6  epr-10711.b3
+sprites    040000   even   010000   a7c57384  epr-10715.b7
+sprites    060001   odd    010000   876ad019  epr-10712.b4
+sprites    060000   even   010000   40ba1d48  epr-10716.b8
+soundcpu   000000   whole  008000   99953526  epr-10723.a7
+soundcpu   010000   whole  008000   f971a817  epr-10724.a8
+soundcpu   020000   whole  008000   6a50e08f  epr-10725.a9
+soundcpu   030000   whole  008000   d50b7736  epr-10726.a10

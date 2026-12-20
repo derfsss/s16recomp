@@ -1,20 +1,20 @@
-# Shinobi (set 5, System 16B, unprotected): MAME's shinobi5, in the merged shinobi.zip.
-# region   offset   load   size     crc       name
-maincpu    00000    even   10000    b930399d  epr-11299.a4
-maincpu    00001    odd    10000    343f4c46  epr-11298.a1
-maincpu    20000    even   10000    9d46e707  epr-11283.a5
-maincpu    20001    odd    10000    7961d07e  epr-11281.a2
-tiles      00000    whole  10000    5f62e163  opr-11284.b9
-tiles      10000    whole  10000    75f8fbc9  opr-11285.b10
-tiles      20000    whole  10000    06508bb9  opr-11286.b11
-sprites    00001    odd    10000    611f413a  opr-11290.b1
-sprites    00000    even   10000    5eb00fc1  opr-11294.b5
-sprites    20001    odd    10000    3c0797c0  opr-11291.b2
-sprites    20000    even   10000    25307ef8  opr-11295.b6
-sprites    40001    odd    10000    c29ac34e  opr-11292.b3
-sprites    40000    even   10000    04a437f8  opr-11296.b7
-sprites    60001    odd    10000    41f41063  opr-11293.b4
-sprites    60000    even   10000    b6e1fd72  opr-11297.b8
-soundcpu   00000    whole  08000    e8cccd42  epr-11287.a7
-soundcpu   10000    whole  08000    c8df8460  epr-11288.a8
-soundcpu   20000    whole  08000    e5a4cf30  epr-11289.a9
+# shinobi5: from MAME's ROM_START( shinobi5 ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   010000   b930399d  epr-11299.a4
+maincpu    000001   odd    010000   343f4c46  epr-11298.a1
+maincpu    020000   even   010000   9d46e707  epr-11283.a5
+maincpu    020001   odd    010000   7961d07e  epr-11281.a2
+tiles      000000   whole  010000   5f62e163  opr-11284.b9
+tiles      010000   whole  010000   75f8fbc9  opr-11285.b10
+tiles      020000   whole  010000   06508bb9  opr-11286.b11
+sprites    000001   odd    010000   611f413a  opr-11290.b1
+sprites    000000   even   010000   5eb00fc1  opr-11294.b5
+sprites    020001   odd    010000   3c0797c0  opr-11291.b2
+sprites    020000   even   010000   25307ef8  opr-11295.b6
+sprites    040001   odd    010000   c29ac34e  opr-11292.b3
+sprites    040000   even   010000   04a437f8  opr-11296.b7
+sprites    060001   odd    010000   41f41063  opr-11293.b4
+sprites    060000   even   010000   b6e1fd72  opr-11297.b8
+soundcpu   000000   whole  008000   e8cccd42  epr-11287.a7
+soundcpu   010000   whole  008000   c8df8460  epr-11288.a8
+soundcpu   020000   whole  008000   e5a4cf30  epr-11289.a9
