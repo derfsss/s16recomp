@@ -1,0 +1,30 @@
+# aurail: from MAME's ROM_START( aurail ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   6701b686  epr-13577.a7
+maincpu    000001   odd    020000   1e428d94  epr-13576.a5
+maincpu    040000   even   020000   70a52167  epr-13447.a8
+maincpu    040001   odd    020000   28dfc3dd  epr-13445.a6
+tiles      000000   whole  020000   0fc4a7a8  mpr-13450.a14
+tiles      020000   whole  020000   e08135e0  mpr-13465.b14
+tiles      040000   whole  020000   1c49852f  mpr-13451.a15
+tiles      060000   whole  020000   e14c6684  mpr-13466.b15
+tiles      080000   whole  020000   047bde5e  mpr-13452.a16
+tiles      0a0000   whole  020000   6309fec4  mpr-13467.b16
+sprites    000001   odd    020000   5fa0a9f8  mpr-13453.b1
+sprites    000000   even   020000   0d1b54da  mpr-13457.b5
+sprites    040001   odd    020000   5f6b33b1  mpr-13454.b2
+sprites    040000   even   020000   bad340c3  mpr-13458.b6
+sprites    080001   odd    020000   4e80520b  mpr-13455.b3
+sprites    080000   even   020000   7e9165ac  mpr-13459.b7
+sprites    0c0001   odd    020000   5733c428  mpr-13456.b4
+sprites    0c0000   even   020000   66b8f9b3  mpr-13460.b8
+sprites    100001   odd    020000   4f370b2b  mpr-13440.a1
+sprites    100000   even   020000   f76014bf  mpr-13461.b10
+sprites    140001   odd    020000   37cf9cb4  mpr-13441.a2
+sprites    140000   even   020000   1061e7da  mpr-13462.b11
+sprites    180001   odd    020000   049698ef  mpr-13442.a3
+sprites    180000   even   020000   7dbcfbf1  mpr-13463.b12
+sprites    1c0001   odd    020000   77a8989e  mpr-13443.a4
+sprites    1c0000   even   020000   551df422  mpr-13464.b13
+soundcpu   000000   whole  008000   b5183fb9  epr-13448.a10
+soundcpu   010000   whole  020000   d3d9aaf9  mpr-13449.a11

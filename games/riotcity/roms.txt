@@ -1,0 +1,20 @@
+# riotcity: from MAME's ROM_START( riotcity ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   a1b331ec  epr-14612.a7
+maincpu    000001   odd    020000   cd4f2c50  epr-14610.a5
+maincpu    040000   even   020000   0659df4c  epr-14613.a8
+maincpu    040001   odd    020000   d9e6f80b  epr-14611.a6
+tiles      000000   whole  020000   46d30368  epr-14616.a14
+tiles      020000   whole  020000   abfb80fe  epr-14625.b14
+tiles      040000   whole  020000   884e40f9  epr-14617.a15
+tiles      060000   whole  020000   4ef55846  epr-14626.b15
+tiles      080000   whole  020000   00eb260e  epr-14618.a16
+tiles      0a0000   whole  020000   961e5f82  epr-14627.b16
+sprites    000001   odd    020000   6f2b5ef7  epr-14619.b1 +100001
+sprites    000000   even   020000   7ca7e40d  epr-14622.b5 +100000
+sprites    040001   odd    020000   66183333  epr-14620.b2 +140001
+sprites    040000   even   020000   98630049  epr-14623.b6 +140000
+sprites    080001   odd    020000   c0f2820e  epr-14621.b3 +180001
+sprites    080000   even   020000   d1a68448  epr-14624.b7 +180000
+soundcpu   000000   whole  010000   c65cc69a  epr-14614.a10
+soundcpu   010000   whole  020000   46653db1  epr-14615.a11

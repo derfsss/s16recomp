@@ -4,8 +4,8 @@ Native PC and AmigaOS 4 ports of Sega System 16B arcade games, made by static re
 program is translated into C++ and built into the port, with the board (memory mapper, tile and sprite video,
 YM2151 and uPD7759 sound on a Z80) run alongside it.
 
-> **Early work.** Five games run in the interpreter, with sound, their pictures the same as MAME's in the tests so
-> far: *Shinobi*, *Alien Syndrome*, *Altered Beast*, *Golden Axe* and *Wonder Boy III: Monster Lair*. Nothing is
+> **Early work.** Sixteen games run in the interpreter, with sound, nearly all of them the same as MAME frame for
+> frame in the tests so far, among them *Shinobi*, *Altered Beast*, *Golden Axe*, *Aurail*, *E-SWAT* and *Tetris*. Nothing is
 > translated yet. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
 
 ## Trying it
@@ -13,7 +13,7 @@ YM2151 and uPD7759 sound on a Z80) run alongside it.
 ```sh
 python3 tools/getroms.py shinobi5 /path/to/shinobi.zip   # copies the set's files into rom/shinobi5/
 make window                                              # needs SDL3 (on Windows, MSYS2's UCRT64 shell)
-build/s16recomp shinobi5                                 # or aliensyn, altbeast5d, goldnaxe3d, wb33d
+build/s16recomp shinobi5                                 # or another set in games/
 ```
 
 Keys: arrows; Z, X and C (or left Ctrl, left Alt and Space) the three buttons; 5 a coin; 1 start; Esc to quit. A
@@ -36,4 +36,6 @@ repository.
 GPL-3.0-only, as cps2recomp. See [LICENSE](LICENSE).
 
 This project is not affiliated with, endorsed by, or sponsored by Sega. *Shinobi*, *Alien Syndrome*, *Altered
-Beast*, *Golden Axe*, *Wonder Boy III: Monster Lair* and *System 16* are trademarks of their owners.
+Beast*, *Golden Axe*, *Wonder Boy III: Monster Lair*, *Aurail*, *Riot City*, *Tetris*, *Cotton*, *Dynamite Dux*,
+*E-SWAT*, *Bay Route*, *Wrestle War*, *MVP*, *Flash Point*, *RyuKyu* and *System 16* are trademarks of their
+owners.

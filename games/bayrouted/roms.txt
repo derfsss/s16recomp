@@ -1,0 +1,16 @@
+# bayrouted: from MAME's ROM_START( bayrouted ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   7e90b39d  bootleg_epr-12517.a7
+maincpu    000001   odd    020000   34afc1fd  bootleg_epr-12516.a5
+maincpu    040000   even   020000   e7c7476a  epr-12458.a8
+maincpu    040001   odd    020000   25dc2eaf  epr-12456.a6
+tiles      000000   whole  010000   a19943b5  opr-12462.a14
+tiles      010000   whole  010000   62f8200d  opr-12463.a15
+tiles      020000   whole  010000   c8c59703  opr-12464.a16
+sprites    000001   odd    020000   11d61b45  mpr-12465.b1
+sprites    000000   even   020000   c3b4e4c0  mpr-12467.b5
+sprites    040001   odd    020000   a57f236f  mpr-12466.b2
+sprites    040000   even   020000   d89c77de  mpr-12468.b6
+soundcpu   000000   whole  008000   3e1d29d0  epr-12459.a10
+soundcpu   010000   whole  020000   0bae570d  mpr-12460.a11
+soundcpu   030000   whole  020000   b03b8b46  mpr-12461.a12

@@ -1,0 +1,30 @@
+# cottond: from MAME's ROM_START( cottond ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   92947867  bootleg_epr-13921a.a7
+maincpu    000001   odd    020000   30f131fb  bootleg_epr-13919a.a5
+maincpu    040000   even   020000   f0f75329  bootleg_epr-13922a.a8
+maincpu    040001   odd    020000   a3721aab  bootleg_epr-13920a.a6
+tiles      000000   whole  020000   a47354b6  opr-13862.a14
+tiles      020000   whole  020000   d38424b5  opr-13877.b14
+tiles      040000   whole  020000   8c990026  opr-13863.a15
+tiles      060000   whole  020000   21c15b8a  opr-13878.b15
+tiles      080000   whole  020000   d2b175bf  opr-13864.a16
+tiles      0a0000   whole  020000   b9d62531  opr-13879.b16
+sprites    000000   even   020000   ab4b3468  opr-13869.b5
+sprites    000001   odd    020000   7024f404  opr-13865.b1
+sprites    040000   even   020000   69b41ac3  opr-13870.b6
+sprites    040001   odd    020000   6169bba4  opr-13866.b2
+sprites    080000   even   020000   0801cf02  opr-13871.b7
+sprites    080001   odd    020000   b014f02d  opr-13867.b3
+sprites    0c0000   even   020000   f066f315  opr-13872.b8
+sprites    0c0001   odd    020000   e62a7cd6  opr-13868.b4
+sprites    100000   even   020000   1bd145f3  opr-13873.b10
+sprites    100001   odd    020000   943aba8b  opr-13852.a1
+sprites    140000   even   020000   4fd59bff  opr-13874.b11
+sprites    140001   odd    020000   7ea93200  opr-13853.a2
+sprites    180000   even   020000   e3d0bee2  opr-13894.b12
+sprites    180001   odd    020000   c6b3c414  opr-13891.a3
+sprites    1c0000   even   020000   1c5ffad8  opr-13876.b13
+sprites    1c0001   odd    020000   856f3ee2  opr-13855.a4
+soundcpu   000000   whole  008000   fdfbe6ad  epr-13892.a10
+soundcpu   010000   whole  020000   384233df  opr-13893.a11

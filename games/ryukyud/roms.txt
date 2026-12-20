@@ -1,0 +1,13 @@
+# ryukyud: from MAME's ROM_START( ryukyud ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   010000   3a96bdcd  bootleg_epr-13348.a7
+maincpu    000001   odd    010000   99fddef0  bootleg_epr-13347.a5
+tiles      000000   whole  020000   a68a4e6d  opr-13351.a14
+tiles      020000   whole  020000   5e5531e4  opr-13352.a15
+tiles      040000   whole  020000   6d23dfd8  opr-13353.a16
+sprites    000001   odd    020000   f07aad99  opr-13354.b1
+sprites    000000   even   020000   5498290b  opr-13356.b5
+sprites    040001   odd    020000   67890019  opr-13355.b2
+sprites    040000   even   020000   f9e7cf03  opr-13357.b6
+soundcpu   000000   whole  008000   b83183f8  epr-13349.a10
+soundcpu   010000   whole  020000   3c59a658  opr-13350.a11

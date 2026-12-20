@@ -86,6 +86,7 @@ private:
     void Remap();
     const Region *Find(uint32_t address) const;
     uint8_t MapperRead(uint32_t offset);
+    uint16_t OpenBus();
     void MapperWrite(uint32_t offset, uint8_t value);
     uint16_t IoRead(uint32_t offset);
     void IoWrite(uint32_t offset, uint16_t value);

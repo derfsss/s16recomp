@@ -131,8 +131,19 @@ uint8_t Machine::MapperRead(uint32_t offset) {
     case 0x01: return m_regs[offset & 0x1F];
     case 0x02: return (m_regs[0x02] & 3) == 3 ? 0x00 : 0x0F;
     case 0x03: return m_fromSound;
-    default: return 0xFF;
+    default: return static_cast<uint8_t>(OpenBus());
     }
+}
+
+// What an unclaimed read finds on the data bus: the word the 68000 last fetched, almost always the next
+// instruction's (MAME's open_bus_r). Cotton tests a bit of an unclaimed address and needs it.
+uint16_t Machine::OpenBus() {
+    const uint32_t address = cpu.pc & 0xFFFFFE;
+    const Region *r = Find(address);
+    if (!r || r->kind == Kind::Io || r->kind == Kind::TileBank) {
+        return 0xFFFF;
+    }
+    return ReadWord(address);
 }
 
 void Machine::MapperWrite(uint32_t offset, uint8_t value) {
@@ -201,7 +212,7 @@ uint16_t Machine::IoRead(uint32_t offset) {
     }
     case 0x2000 / 2: return (offset & 1) ? dsw1 : dsw2;
     }
-    return 0xFFFF;
+    return OpenBus();
 }
 
 void Machine::IoWrite(uint32_t offset, uint16_t value) {

@@ -1,0 +1,10 @@
+# fpoint1d: from MAME's ROM_START( fpoint1d ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   010000   f778e067  bootleg_epr-12591b.a7
+maincpu    000001   odd    010000   e6e2f2cc  bootleg_epr-12590b.a5
+tiles      000000   whole  010000   cc0582d8  opr-12593.a14
+tiles      010000   whole  010000   8bfc4815  opr-12594.a15
+tiles      020000   whole  010000   5b18d60b  opr-12595.a16
+sprites    000001   odd    010000   4a4041f3  opr-12596.b1
+sprites    000000   even   010000   6961e676  opr-12597.b5
+soundcpu   000000   whole  008000   9a8c11bb  epr-12592.a10

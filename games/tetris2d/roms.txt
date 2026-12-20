@@ -1,0 +1,10 @@
+# tetris2d: from MAME's ROM_START( tetris2d ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   010000   e8c59f9d  bootleg_epr-12193.a7
+maincpu    000001   odd    010000   8ff44f5f  bootleg_epr-12192.a5
+tiles      000000   whole  010000   62640221  epr-12165.b9
+tiles      010000   whole  010000   9abd183b  epr-12166.b10
+tiles      020000   whole  010000   2495fd4e  epr-12167.b11
+sprites    000001   odd    010000   2fb38880  mpr-12194.b1
+sprites    000000   even   010000   d6a02cba  mpr-12195.b5
+soundcpu   000000   whole  008000   bd9ba01b  epr-12168.a7

@@ -1,0 +1,26 @@
+# mvpjd: from MAME's ROM_START( mvpjd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   7eb52b77  bootleg_epr-12967.a7
+maincpu    000001   odd    020000   62c961b0  bootleg_epr-12965.a5
+maincpu    040000   even   020000   91c772ac  epr-12968.a8
+maincpu    040001   odd    020000   39365a79  epr-12966.a6
+tiles      000000   whole  020000   245dcd1f  epr-12971.a14
+tiles      020000   whole  020000   f3570fc9  epr-12983.b14
+tiles      040000   whole  020000   ff7c4278  epr-12972.a15
+tiles      060000   whole  020000   d37d1876  epr-12984.b15
+tiles      080000   whole  020000   8dc9b9ea  epr-12973.a16
+tiles      0a0000   whole  020000   e3f33a8a  epr-12985.b16
+sprites    000000   even   020000   b9eb9762  epr-12977.b5
+sprites    000001   odd    020000   e1da5597  epr-12974.b1
+sprites    040000   even   020000   014b5442  epr-12978.b6
+sprites    040001   odd    020000   364d51d1  epr-12975.b2
+sprites    080000   even   020000   20f603f8  epr-12979.b7
+sprites    080001   odd    020000   43b549c0  epr-12976.b3
+sprites    100001   odd    020000   9b678da3  epr-12962.a1
+sprites    100000   even   020000   883b792a  epr-12980.b10
+sprites    140001   odd    020000   8870f95a  epr-12963.a2
+sprites    140000   even   020000   48636cb0  epr-12981.b11
+sprites    180001   odd    020000   f9148c5d  epr-12964.a3
+sprites    180000   even   020000   c4453292  epr-12982.b12
+soundcpu   000000   whole  008000   ec621893  epr-12969.a10
+soundcpu   010000   whole  020000   8f7d7657  epr-12970.a11

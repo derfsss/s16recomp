@@ -26,7 +26,7 @@ def main():
             continue
         if not region:
             continue
-        r = re.match(r'ROM_LOAD(16_BYTE)?\(\s*"([^"]+)"\s*,\s*(0x[0-9a-fA-F]+)\s*,\s*(0x[0-9a-fA-F]+)\s*,\s*CRC\(([0-9a-fA-F]+)\)', line)
+        r = re.match(r'ROM_LOAD(16_BYTE)?\(\s*"([^"]+)"\s*,\s*(0x[0-9a-fA-F]+)\s*,\s*(0x[0-9a-fA-F]+)\s*,\s*(?:BAD_DUMP\s*)?CRC\(([0-9a-fA-F]+)\)', line)
         if r:
             offset = int(r.group(3), 16)
             load = ('odd' if offset & 1 else 'even') if r.group(1) else 'whole'

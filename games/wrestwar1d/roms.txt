@@ -1,0 +1,24 @@
+# wrestwar1d: from MAME's ROM_START( wrestwar1d ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   6a50d373  bootleg_epr-12145.a7
+maincpu    000001   odd    020000   02e24543  bootleg_epr-12143.a5
+maincpu    040000   even   020000   b77ba665  epr-12146.a8
+maincpu    040001   odd    020000   ddf075cb  epr-12144.a6
+tiles      000000   whole  020000   6a821ab9  mpr-12150.a14
+tiles      020000   whole  020000   2b1a0751  mpr-12151.a15
+tiles      040000   whole  020000   f6e190fe  mpr-12152.a16
+sprites    000001   odd    020000   ffa7d368  mpr-12153.b1
+sprites    000000   even   020000   8d7794c1  mpr-12157.b5
+sprites    040001   odd    020000   0ed343f2  mpr-12154.b2
+sprites    040000   even   020000   99458d58  mpr-12158.b6
+sprites    080001   odd    020000   3087104d  mpr-12155.b3
+sprites    080000   even   020000   abcf9bed  mpr-12159.b7
+sprites    0c0001   odd    020000   41b6068b  opr-12156.b4
+sprites    0c0000   even   020000   97eac164  opr-12160.b8
+sprites    100001   odd    020000   260311c5  opr-12141.a1
+sprites    100000   even   020000   35a4b1b1  opr-12161.b10
+sprites    140001   odd    010000   12e38a5c  opr-12142.a2
+sprites    140000   even   010000   fa06fd24  opr-12162.b11
+soundcpu   000000   whole  008000   c3609607  epr-12147.a10
+soundcpu   010000   whole  020000   fb9a7f29  mpr-12148.a11
+soundcpu   030000   whole  020000   d6617b19  mpr-12149.a12

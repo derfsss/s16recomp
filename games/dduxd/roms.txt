@@ -1,0 +1,14 @@
+# dduxd: from MAME's ROM_START( dduxd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   7721eeba  bootleg_epr-11191.a7
+maincpu    000001   odd    020000   5ee350cd  bootleg_epr-11190.a5
+maincpu    040000   even   020000   d8ed3132  epr-11915.a8
+maincpu    040001   odd    020000   30c6cb92  epr-11913.a6
+tiles      000000   whole  010000   6f772190  mpr-11917.a14
+tiles      010000   whole  010000   c731db95  mpr-11918.a15
+tiles      020000   whole  010000   64d5a491  mpr-11919.a16
+sprites    000001   odd    020000   e5d1e3cd  mpr-11920.b1
+sprites    000000   even   020000   70b0c4dd  mpr-11922.b5
+sprites    040001   odd    020000   61d2358c  mpr-11921.b2
+sprites    040000   even   020000   c9ffe47d  mpr-11923.b6
+soundcpu   000000   whole  008000   7ab541cf  epr-11916.a10

@@ -4,16 +4,34 @@
 
 | Set | Game | ROM board | Attract mode against MAME (frames 600, 1200, 2400, 3600) |
 | --- | --- | --- | --- |
-| `shinobi5` | Shinobi (set 5, unprotected) | 171-5358 | pictures and video RAM the same to 2400; at 3600 one frame behind (our 3601 is MAME's 3600) |
+| `shinobi5` | Shinobi (set 5, unprotected) | 171-5358 | pictures and video RAM the same to 2400; at 3600 one frame behind |
 | `aliensyn` | Alien Syndrome (set 4, unprotected) | 171-5358, small | pictures and video RAM the same |
-| `altbeast5d` | Altered Beast (set 5, deciphered) | 171-5521 | everything the same, work RAM too |
-| `goldnaxe3d` | Golden Axe (set 3, World, deciphered) | 171-5704 | pictures and video RAM the same |
-| `wb33d` | Wonder Boy III: Monster Lair (set 3, deciphered) | 171-5704 | pictures and video RAM the same (no speech samples on this board) |
+| `altbeast5d` | Altered Beast (set 5) | 171-5521 | everything the same |
+| `dduxd` | Dynamite Dux (set 3, World) | 171-5521 | everything the same |
+| `goldnaxe3d` | Golden Axe (set 3, World) | 171-5704 | pictures and video RAM the same |
+| `wb33d` | Wonder Boy III: Monster Lair (set 3) | 171-5704 | pictures and video RAM the same (no speech samples) |
+| `aurail` | Aurail (set 3, US, unprotected) | 171-5704 | everything the same |
+| `tetris2d` | Tetris (set 2, Japan) | 171-5704 | everything the same |
+| `cottond` | Cotton (set 4, World) | 171-5704 | pictures the same; one tile RAM word written at start-up differs (09CC, MAME 09CB) |
+| `eswatj1d` | E-SWAT: Cyber Police (set 1, Japan) | 171-5704 | everything the same |
+| `bayrouted` | Bay Route (set 3, World) | 171-5704 | pictures and video RAM the same |
+| `mvpjd` | MVP (set 1, Japan) | 171-5704 | pictures and video RAM the same |
+| `fpoint1d` | Flash Point (set 1, Japan) | 171-5704 | everything the same |
+| `ryukyud` | RyuKyu (Japan) | 171-5704 | pictures and video RAM the same; a table of random numbers in work RAM differs (its seed) |
+| `riotcity` | Riot City (Japan) | 171-5704 | the same to 1200; two or three frames behind around 2400 |
+| `wrestwar1d` | Wrestle War (set 1, Japan) | 171-5704 | RAM close; on a monitor stood on end, which the port doesn't turn yet |
 
-The deciphered sets (MAME's `*d`) hold the program as the board's FD1094 deciphers it, so the plain board runs
-them. More on the plain board: Aurail, Riot City, Tetris, Cotton, Dynamite Dux, E-SWAT (set 1, Japan), Bay Route,
-Time Scanner, Wrestle War, MVP. Later: the 171-5797 board (its multiplier and comparator: E-SWAT, Golden Axe set 1,
-Dunk Dream), the FD1089 sets, and the 8751 ones.
+The `*d` sets hold the program as the board's FD1094 deciphers it, so the plain board runs them; MAME files them
+under "bootleg". Riot City's set has one program ROM marked as a bad dump in MAME; it runs as MAME runs it.
+
+Differences that remain: Shinobi and Riot City fall a frame or more behind MAME and later catch up, and a few
+stack words differ. Both point at the 68000's cycle counts against MAME's.
+
+Unclaimed reads (the mapper's unused registers, unknown I/O) give the word on the data bus, the next instruction's,
+as MAME's open bus does: Cotton tests such a bit.
+
+Later: the 171-5797 board (its multiplier and comparator: Golden Axe set 1, Dunk Dream), Time Scanner, Passing Shot
+and SDI (their own controls), the FD1089 sets and the 8751 ones.
 
 `tools/mamerom.py` writes a set's `roms.txt` from its `ROM_START` block in MAME's driver; `tools/mame_dump.lua`
 writes the DIP switches MAME runs with (game.cfg's `dsw1`, `dsw2`).
