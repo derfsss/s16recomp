@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only AND BSD-3-Clause
 // s16recomp: the System 16B board around its CPUs: the 315-5195 memory mapper, the RAM, the I/O, the sound latch
-// and the Z80's side, and a frame's timing.
+// and the Z80's side, and a frame's timing. Also System 16A's: its memory fixed, and an 8255 between the 68000, the
+// Z80 and the video.
 //
-// The mapper and the board follow MAME's 315_5195.cpp and segas16b.cpp (copyright-holders: Aaron Giles;
-// license: BSD-3-Clause; the notice is in THIRD_PARTY_NOTICES.md).
+// The mapper and the boards follow MAME's 315_5195.cpp, segas16b.cpp, segas16a.cpp and i8255.cpp
+// (copyright-holders: Aaron Giles; Curt Coder for i8255.cpp; license: BSD-3-Clause; the notice is in
+// THIRD_PARTY_NOTICES.md).
 #pragma once
 
 #include "../cpu/m68k.h"
@@ -28,9 +30,9 @@ using cps2recomp::Z80Bus;
 class Machine : public M68KBus, public Z80Bus {
 public:
     // The ROM boards (MAME's segas16b_rom_board): where the program's ROMs go, what the mapper's region 2 is, the
-    // sprite and sample banks
-    enum class RomBoard { Board5358Small, Board5358, Board5521, Board5704 };
-    // From game.cfg's rom_board (171-5358-small, 171-5358, 171-5521, 171-5704); false if unknown
+    // sprite and sample banks. System16A: the System 16A board, with no mapper.
+    enum class RomBoard { Board5358Small, Board5358, Board5521, Board5704, System16A };
+    // From game.cfg's rom_board (171-5358-small, 171-5358, 171-5521, 171-5704, system16a); false if unknown
     static bool ParseRomBoard(const std::string &name, RomBoard &board);
 
     Machine(const Roms &roms, RomBoard board);
@@ -59,8 +61,8 @@ public:
     // How the 68000 is run: the interpreter an instruction at a time (the default), or by blocks, translated or not
     M68K::Mode mode = M68K::Mode::Interpreter;
     // game.cfg's program_map: the mapper's eight region registers once the game has set them up (as --log-mapper shows
-    // them). From it, `program`: the ROM as the 68000 sees it then, what the translator reads; translated code runs
-    // only while the ROM is mapped so. False if the words are not eight.
+    // them; "fixed" on System 16A, whose memory does not move). From it, `program`: the ROM as the 68000 sees it then,
+    // what the translator reads; translated code runs only while the ROM is mapped so. False if the words are not eight.
     bool SetProgramMap(const std::string &words);
     std::vector<uint8_t> program;
     // The instructions that read an address nothing answers (the open bus: the next instruction's word, which translated
@@ -112,6 +114,30 @@ private:
     uint16_t ReadWord(uint32_t address);
     void WriteWord(uint32_t address, uint16_t value, bool high, bool low);
     void SetIrq(unsigned level);
+    bool Is16A() const {
+        return m_board == RomBoard::System16A;
+    }
+    // System 16A's I/O (MAME's standard_io_r/w there) and its 8255 (MAME's i8255_device, as port A an output): port A the
+    // sound latch, B the video's controls, C (PC7 its /OBF, the Z80's NMI) the scroll modes and the sound
+    uint16_t Io16ARead(uint32_t offset);
+    void Io16AWrite(uint32_t offset, uint16_t value, bool low);
+    uint8_t PpiRead(unsigned port);
+    void PpiWrite(unsigned port, uint8_t value);
+    void PpiSetMode(uint8_t control);
+    void PpiSetPcBit(unsigned bit, bool state);
+    void PpiOutputs();
+    void PpiAck();
+    // (port A handshaken: mode 2, or mode 1 as an output)
+    bool PpiHandshake() const {
+        const unsigned mode = (m_ppi.control >> 5) & 3;
+        return mode >= 2 || (mode == 1 && !(m_ppi.control & 0x10));
+    }
+    struct Ppi {
+        uint8_t control = 0x9B, out[3] = {}, obf = 1, ibf = 0, inte = 0, inte1 = 0, inte2 = 0, intr = 0, pc = 0xFF;
+    } m_ppi;
+    bool m_nmiLine = false;
+    // A frame's clocks a line: the 68000's, the Z80's (by the board)
+    double m_mainPerLine, m_soundPerLine;
 
     const Roms &m_roms;
     RomBoard m_board;

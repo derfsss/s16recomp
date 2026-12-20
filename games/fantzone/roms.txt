@@ -1,0 +1,18 @@
+# fantzone: from MAME's ROM_START( fantzone ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   008000   4091af42  epr-7385a.43
+maincpu    000001   odd    008000   77d67bfd  epr-7382a.26
+maincpu    010000   even   008000   b0a67cd0  epr-7386a.42
+maincpu    010001   odd    008000   5f79b2a9  epr-7383a.25
+maincpu    020000   even   008000   0acd335d  epr-7387.41
+maincpu    020001   odd    008000   fd909341  epr-7384.24
+tiles      000000   whole  008000   8eb02f6b  epr-7388.95
+tiles      008000   whole  008000   2f4f71b8  epr-7389.94
+tiles      010000   whole  008000   d90609c6  epr-7390.93
+sprites    000001   odd    008000   5bb7c8b6  epr-7392.10
+sprites    000000   even   008000   74ae4b57  epr-7396.11
+sprites    010001   odd    008000   14fc7e82  epr-7393.17
+sprites    010000   even   008000   e05a1e25  epr-7397.18
+sprites    020001   odd    008000   531ca13f  epr-7394.23
+sprites    020000   even   008000   68807b49  epr-7398.24
+soundcpu   000000   whole  008000   bc1374fa  epr-7535a.12

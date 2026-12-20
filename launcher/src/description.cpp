@@ -14,6 +14,7 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -48,6 +49,7 @@ struct GameInfo {
     const char *genre;       // for the Library's Genre filter, or ""
     const char *cover;       // its cover's name at Collection::covers_url (several apart by "||"), or "": none
     const char *logo;        // its logo's name at Collection::logos_url, the same way, or ""
+    const char *hardware;    // its system: "System 16A" or "System 16B" (from game.cfg's rom_board)
     const RomFile *files;
     size_t count;
     const OtherSetInfo *others; // (otherCount of them)
@@ -207,7 +209,7 @@ std::vector<std::string> arguments_of(const GameInfo &game, const launcher::Laun
 
 launcher::Description describe_game(const GameInfo &game) {
     launcher::Description d;
-    d.subtitle = "Sega System 16B";
+    d.subtitle = std::strcmp(game.hardware, "System 16A") == 0 ? "Sega System 16A" : "Sega System 16B";
     d.original = "in the arcade";
     d.file_heading = "ROM SET";
     d.file_intro = "Choose your own copy of the game: its MAME ROM set, as a .zip or .7z, or a folder of its files. It stays where it is: the "
@@ -248,7 +250,7 @@ launcher::Description describe_game(const GameInfo &game) {
 const launcher::Collection &launcher::describe_collection() {
     static const Collection about = [] {
         Collection c;
-        c.subtitle = "Sega System 16B arcade games, native";
+        c.subtitle = "Sega System 16 arcade games, native";
         c.intro = "Each game needs your own copy of it: its MAME ROM set. Show the launcher the folder you keep them in, or drop a set (or "
                   "the folder) on this window. The sets stay where they are: the launcher only reads them.";
         c.find_title = "Look in a folder";
@@ -260,7 +262,7 @@ const launcher::Collection &launcher::describe_collection() {
             c.games.push_back({game.id, game.name, game.id, "", describe_game(game)});
             c.games.back().released = *game.released ? game.released : nullptr;
             c.games.back().added = *game.added ? game.added : nullptr;
-            c.games.back().hardware = "System 16B";
+            c.games.back().hardware = game.hardware;
             c.games.back().orientation = game.orientation;
             c.games.back().genre = *game.genre ? game.genre : nullptr;
             c.games.back().cover_name = *game.cover ? game.cover : nullptr;

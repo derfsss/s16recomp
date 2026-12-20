@@ -13,12 +13,12 @@ namespace s16 {
 
 namespace {
 constexpr uint64_t kNever = std::numeric_limits<uint64_t>::max();
-// The YM2151 at 4 MHz makes a sample every 64 of its clocks: 80 of the Z80's 5 MHz ones. Its timers count in its
-// own clocks too: 5/4 of the Z80's.
-constexpr uint64_t kYmSample = 80;
+// The YM2151 at 4 MHz makes a sample every 64 of its clocks: 80 of the Z80's 5 MHz ones (64 of System 16A's 4 MHz
+// ones). Its timers count in its own clocks too: 5/4 of the Z80's (or the same).
+constexpr uint64_t kYmClock = 4000000;
 // The uPD7759's clock, 640 kHz, is 125/16 of the Z80's: its times are kept in sixteenths of the Z80's clocks
 constexpr uint64_t kUpdTicks = 125;
-constexpr int32_t kYmShare = 43, kUpdShare = 48;
+constexpr int32_t kUpdShare = 48;
 } // namespace
 
 struct Sound::Chips : public ymfm::ymfm_interface {
@@ -26,22 +26,24 @@ struct Sound::Chips : public ymfm::ymfm_interface {
     ymfm::ym2151 ym;
     Upd7759 upd;
 
+    int32_t ymShare = 43;
+    uint64_t z80Clock = kZ80Clock, ymSample = 64 * kZ80Clock / kYmClock;
     uint64_t now = 0;
     uint64_t timerAt[2] = {kNever, kNever};
-    uint64_t ymAt = kYmSample;
+    uint64_t ymAt = ymSample;
     uint64_t updAt16 = kNever; // (sixteenths of the Z80's clocks)
     uint64_t outCount = 0;
     int64_t ymSum = 0;
     int32_t ymCount = 0, ymLast = 0;
 
     void ymfm_set_timer(uint32_t tnum, int32_t duration) override {
-        timerAt[tnum] = duration < 0 ? kNever : now + static_cast<uint64_t>(duration) * 5 / 4;
+        timerAt[tnum] = duration < 0 ? kNever : now + static_cast<uint64_t>(duration) * z80Clock / kYmClock;
     }
     void Expire(uint32_t which) {
         m_engine->engine_timer_expired(which);
     }
     uint64_t OutAt() const {
-        return (outCount + 1) * kZ80Clock / kSampleRate;
+        return (outCount + 1) * z80Clock / kSampleRate;
     }
     uint64_t UpdAt() const {
         return updAt16 == kNever ? kNever : (updAt16 + 15) / 16;
@@ -56,12 +58,22 @@ Sound::Sound() : m(std::make_unique<Chips>()) {
 }
 Sound::~Sound() = default;
 
+void Sound::SetYmShare(int32_t hundredths) {
+    m->ymShare = hundredths;
+}
+
+void Sound::SetZ80Clock(uint64_t hz) {
+    m->z80Clock = hz;
+    m->ymSample = 64 * hz / kYmClock;
+    Reset();
+}
+
 void Sound::Reset() {
     m->ym.reset();
     m->upd.Reset();
     m->now = 0;
     m->timerAt[0] = m->timerAt[1] = kNever;
-    m->ymAt = kYmSample;
+    m->ymAt = m->ymSample;
     m->updAt16 = kNever;
     m->outCount = 0;
     m->ymSum = 0;
@@ -129,7 +141,7 @@ void Sound::RunTo(uint64_t now) {
             c.ymLast = out.data[0] + out.data[1];
             c.ymSum += c.ymLast;
             c.ymCount++;
-            c.ymAt += kYmSample;
+            c.ymAt += c.ymSample;
         } else if (c.UpdAt() == at) {
             const uint64_t from16 = c.updAt16;
             if (c.upd.Advance() && drq) {
@@ -141,7 +153,7 @@ void Sound::RunTo(uint64_t now) {
             const int32_t ym = c.ymCount ? static_cast<int32_t>(c.ymSum / c.ymCount) : c.ymLast;
             c.ymSum = 0;
             c.ymCount = 0;
-            const int32_t mix = (ym * kYmShare + c.upd.Sample() * 128 * kUpdShare) / 100;
+            const int32_t mix = (ym * c.ymShare + c.upd.Sample() * 128 * kUpdShare) / 100;
             audio.push_back(static_cast<int16_t>(std::clamp(mix, -32768, 32767)));
             c.outCount++;
         }

@@ -1,0 +1,20 @@
+# afightera: from MAME's ROM_START( afightera ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000001   odd    008000   2ea55eae  epr10315.bin
+maincpu    000000   even   008000   d05b240d  epr10318.bin
+maincpu    010001   odd    008000   07522474  epr10316.bin
+maincpu    010000   even   008000   e48c4d80  epr10319.bin
+maincpu    020001   odd    008000   6e00db36  epr10317.bin
+maincpu    020000   even   008000   5f97c2fa  epr10320.bin
+tiles      000000   whole  010000   30e92cda  epr-10281.95
+tiles      010000   whole  010000   b67b8910  epr-10282.94
+tiles      020000   whole  010000   e7dbfd2d  epr-10283.93
+sprites    000001   odd    008000   98aa3d04  epr-10285
+sprites    010001   odd    008000   8da050cf  epr-10286
+sprites    020001   odd    008000   7989b74a  epr-10287
+sprites    030001   odd    008000   d3ce551a  epr-10288
+sprites    000000   even   008000   c59d1b98  epr-10289
+sprites    010000   even   008000   39354223  epr-10290
+sprites    020000   even   008000   6e4b245c  epr-10291
+sprites    030000   even   008000   cef289a3  epr-10292
+soundcpu   000000   whole  008000   8ff09116  epr-10284.12

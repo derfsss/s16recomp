@@ -253,6 +253,10 @@ void Video::Draw(const Ram &ram, uint32_t *rgb) {
         std::fill(rgb, rgb + kWidth * kHeight, 0);
         return;
     }
+    if (system16a) {
+        Draw16A(ram, rgb);
+        return;
+    }
     std::memset(m_priority, 0, sizeof m_priority);
     // the background opaque; again to mark where its pixels are; the foreground; the text (each with a mark for
     // either category of tile: MAME's two passes a layer)
@@ -261,6 +265,11 @@ void Video::Draw(const Ram &ram, uint32_t *rgb) {
     DrawLayer(ram, 0, false, {0x02, 0x04});
     DrawText(ram, {0x04, 0x08});
     DrawSprites(ram);
+    Mix(ram, rgb);
+}
+
+// The sprites over the layers, by their priority against the layers' marks
+void Video::Mix(const Ram &ram, uint32_t *rgb) {
     for (int y = 0; y < kHeight; y++) {
         for (int x = 0; x < kWidth; x++) {
             unsigned pen = m_pen[y][x];
@@ -272,6 +281,147 @@ void Video::Draw(const Ram &ram, uint32_t *rgb) {
             rgb[y * kWidth + x] = Colour(ram, pen);
         }
     }
+}
+
+// --- System 16A (MAME's TILEMAP_16A in segaic16.cpp and sega_sys16a_sprite_device) ---
+
+// One of the two paged layers (0 the foreground, 1 the background). Eight pages of 64x32; the four a layer shows are
+// in text RAM at E9E (the foreground) and E9C, their nibbles swapped across; its scroll at FF8/FFA (X) and F24/F26
+// (Y), with row scroll (F80, an 8-line row) and column scroll (F30, a 16-pixel column) when the 8255 says so.
+void Video::DrawLayer16A(const Ram &ram, int which, bool opaque, const uint8_t (&mark)[2]) {
+    const uint16_t xscroll = Word(ram.text, 0xFF8 / 2 + which) & 0x1FF, yscroll = Word(ram.text, 0xF24 / 2 + which) & 0xFF;
+    uint16_t pages = Word(ram.text, 0xE9E / 2 - which);
+    pages = static_cast<uint16_t>(((pages >> 4) & 0x0707) | ((pages << 4) & 0x7070));
+    for (int y = 0; y < kHeight; y++) {
+        uint16_t effx = xscroll;
+        if (rowScroll) {
+            effx = Word(ram.text, 0xF80 / 2 + (y / 8) * 2 + which) & 0x1FF;
+        }
+        const unsigned xoffset = (0xC8 - effx) & 0x3FF;
+        uint16_t *pen = m_pen[y];
+        uint8_t *priority = m_priority[y];
+        for (int x = 0; x < kWidth;) {
+            uint16_t effy = yscroll;
+            if (columnScroll) {
+                effy = Word(ram.text, 0xF30 / 2 + (x / 16) * 2 + which) & 0xFF;
+            }
+            const unsigned vx = (x + xoffset) & 0x3FF, vy = (y + (effy & 0x1FF)) & 0x1FF;
+            const unsigned quarter = (vy >= 256 ? 2 : 0) + (vx >= 512 ? 1 : 0);
+            const unsigned page = (pages >> (4 * quarter)) & 0x7;
+            const uint16_t data = Word(ram.tile, page * 64 * 32 + ((vy & 255) / 8) * 64 + (vx & 511) / 8);
+            const unsigned code = ((data >> 1) & 0x1000) | (data & 0xFFF);
+            const uint8_t *row = TileRow(code, vy & 7);
+            const uint16_t colour = static_cast<uint16_t>(((data >> 5) & 0x7F) * 8);
+            const uint8_t m = opaque ? 0 : mark[(data >> 12) & 1];
+            int end = x + 8 - static_cast<int>(vx & 7);
+            if (columnScroll) {
+                end = std::min(end, (x & ~15) + 16);
+            }
+            end = std::min(end, kWidth);
+            for (unsigned px = vx & 7; x < end; x++, px++) {
+                const uint8_t pixel = row[px];
+                if (pixel == 0 && !opaque) {
+                    continue;
+                }
+                pen[x] = static_cast<uint16_t>(colour + pixel);
+                priority[x] |= m;
+            }
+        }
+    }
+}
+
+// The text layer: 64x28 tiles, of which the 40 columns from 24 show; a tile's code its low byte
+void Video::DrawText16A(const Ram &ram, const uint8_t (&mark)[2]) {
+    for (int y = 0; y < kHeight; y++) {
+        uint16_t *pen = m_pen[y];
+        uint8_t *priority = m_priority[y];
+        for (int column = 24; column < 64; column++) {
+            const uint16_t data = Word(ram.text, (y / 8) * 64 + column);
+            const uint8_t *row = TileRow(data & 0xFF, y & 7);
+            const uint16_t colour = static_cast<uint16_t>(((data >> 8) & 7) * 8);
+            const uint8_t m = mark[(data >> 11) & 1];
+            const int x0 = (column - 24) * 8;
+            for (int px = 0; px < 8; px++) {
+                if (row[px]) {
+                    pen[x0 + px] = static_cast<uint16_t>(colour + row[px]);
+                    priority[x0 + px] |= m;
+                }
+            }
+        }
+    }
+}
+
+// The sprites: in list order to the first whose bottom is past F0. X 189 is the screen's left edge, and a line's
+// Y one less than the screen's. The address carries into its top bit, which reads the pixels backwards.
+void Video::DrawSprites16A(const Ram &ram) {
+    for (auto &row : m_spritePixel) {
+        std::fill(std::begin(row), std::end(row), 0xFFFF);
+    }
+    const unsigned banks = static_cast<unsigned>(m_spriteWords.size() / 0x8000);
+    for (unsigned entry = 0; entry < 128; entry++) {
+        uint16_t data[8];
+        for (unsigned i = 0; i < 8; i++) {
+            data[i] = Word(ram.sprite, entry * 8 + i);
+        }
+        const int bottom = data[0] >> 8;
+        if (bottom > 0xF0) {
+            break;
+        }
+        const int top = data[0] & 0xFF;
+        const int xpos = data[1] & 0x1FF;
+        const int pitch = static_cast<int16_t>(data[2]);
+        uint16_t addr = data[3];
+        const uint16_t colpri = static_cast<uint16_t>((((data[4] >> 8) & 0x3F) << 4) | ((data[4] & 3) << 10));
+        unsigned bank = spriteBank[(data[4] >> 4) & 7];
+        auto writeBack = [&](uint16_t value) {
+            ram.sprite[(entry * 8 + 7) * 2] = static_cast<uint8_t>(value >> 8);
+            ram.sprite[(entry * 8 + 7) * 2 + 1] = static_cast<uint8_t>(value);
+        };
+        writeBack(addr);
+        if (top >= bottom || bank == 255) {
+            continue;
+        }
+        if (banks) {
+            bank %= banks;
+        }
+        const uint16_t *words = &m_spriteWords[0x8000 * bank];
+        for (int y = top; y < bottom; y++) {
+            addr = static_cast<uint16_t>(addr + pitch);
+            const int sy = y + 1;
+            if (sy < 0 || sy >= kHeight) {
+                continue;
+            }
+            uint16_t *dest = m_spritePixel[sy];
+            const bool backwards = addr & 0x8000;
+            uint16_t at = static_cast<uint16_t>(backwards ? addr + 1 : addr - 1);
+            for (int x = xpos; ((xpos - x) & 0x1FF) != 1;) {
+                at = static_cast<uint16_t>(backwards ? at - 1 : at + 1);
+                const uint16_t pixels = words[at & 0x7FFF];
+                int pix = 0;
+                for (int n = 0; n < 4; n++, x++) {
+                    pix = (pixels >> (backwards ? n * 4 : 12 - n * 4)) & 0xF;
+                    const int sx = x - 189;
+                    if (sx >= 0 && sx < kWidth && pix != 0 && pix != 15) {
+                        dest[sx] = static_cast<uint16_t>(colpri | pix);
+                    }
+                }
+                if (pix == 15) {
+                    break;
+                }
+            }
+            writeBack(at);
+        }
+    }
+}
+
+void Video::Draw16A(const Ram &ram, uint32_t *rgb) {
+    std::memset(m_priority, 0, sizeof m_priority);
+    DrawLayer16A(ram, 1, true, {0, 0});
+    DrawLayer16A(ram, 1, false, {0x01, 0x02});
+    DrawLayer16A(ram, 0, false, {0x02, 0x04});
+    DrawText16A(ram, {0x04, 0x08});
+    DrawSprites16A(ram);
+    Mix(ram, rgb);
 }
 
 } // namespace s16

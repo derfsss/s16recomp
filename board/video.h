@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only AND BSD-3-Clause
 // s16recomp: the System 16B picture (the 315-5197 tile and text layers, the 315-5196 sprites, the palette with its
-// shadow and highlight), drawn a frame at a time from the board's RAM.
+// shadow and highlight), drawn a frame at a time from the board's RAM. System 16A's too (`system16a`): its tile
+// layers' eight pages and registers, its text and its sprites.
 //
 // The logic follows MAME's segaic16.cpp, sega16sp.cpp and segas16b_v.cpp (copyright-holders: Aaron Giles;
 // license: BSD-3-Clause) and resnet.cpp (copyright-holders: Couriersud; BSD-3-Clause). Their notice is in
@@ -35,6 +36,8 @@ public:
 
     bool displayEnable = true; // (the I/O's bit 5)
     bool flip = false;         // (not drawn flipped yet)
+    bool system16a = false;
+    bool rowScroll = false, columnScroll = false; // (System 16A's: the 8255's PC1 and PC2, low)
     uint8_t spriteBank[16];    // the ROM board's: which ROM bank each of the sprites' 16 bank numbers takes
     uint8_t tileBank[2] = {0, 1};
     // Save states (cpu/state.h): the latched registers and the banks; the rest is made again each frame
@@ -46,12 +49,21 @@ public:
         ar.Pod(m_latchedPages);
         ar.Pod(m_latchedY);
         ar.Pod(m_latchedX);
+        if (system16a) {
+            ar.Pod(rowScroll);
+            ar.Pod(columnScroll);
+        }
     }
 
 private:
     void DrawLayer(const Ram &ram, int which, bool opaque, const uint8_t (&mark)[2]);
     void DrawText(const Ram &ram, const uint8_t (&mark)[2]);
     void DrawSprites(const Ram &ram);
+    void Draw16A(const Ram &ram, uint32_t *rgb);
+    void DrawLayer16A(const Ram &ram, int which, bool opaque, const uint8_t (&mark)[2]);
+    void DrawText16A(const Ram &ram, const uint8_t (&mark)[2]);
+    void DrawSprites16A(const Ram &ram);
+    void Mix(const Ram &ram, uint32_t *rgb);
     const uint8_t *TileRow(unsigned code, unsigned y) const {
         return &m_tilePixels[((code % m_tileCount) * 8 + y) * 8];
     }

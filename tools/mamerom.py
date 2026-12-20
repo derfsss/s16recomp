@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Writes games/<set>/roms.txt from the set's ROM_START block in MAME's driver source (the list of files, their
 # CRCs and where each goes), and prints the region sizes for game.cfg.
-#   python3 tools/mamerom.py <MAME's segas16b.cpp> <set>
-# Only the regions the board uses are kept (maincpu, tiles, sprites, soundcpu). A ROM_CONTINUE puts the file's next
+#   python3 tools/mamerom.py <MAME's segas16b.cpp or segas16a.cpp> <set>
+# Only the regions the board uses are kept (maincpu, tiles, sprites, soundcpu; System 16A's gfx1 is its tiles). A ROM_CONTINUE puts the file's next
 # piece at another offset: it is written as "+OFFSET" after the file's name.
 import os, re, sys
 
 REGIONS = ('maincpu', 'tiles', 'sprites', 'soundcpu')
+ALIASES = {'gfx1': 'tiles'}
 
 def main():
     source, game = sys.argv[1], sys.argv[2]
@@ -20,7 +21,8 @@ def main():
         line = raw.split('//')[0].strip()
         r = re.match(r'ROM_REGION(?:16_BE)?\(\s*(0x[0-9a-fA-F]+)\s*,\s*"([^"]+)"', line)
         if r:
-            region = r.group(2) if r.group(2) in REGIONS else None
+            region = ALIASES.get(r.group(2), r.group(2))
+            region = region if region in REGIONS else None
             if region:
                 sizes[region] = int(r.group(1), 16)
             continue

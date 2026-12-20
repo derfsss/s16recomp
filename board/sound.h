@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp: System 16B's sound chips on the Z80's side: a YM2151 (ymfm's, at 4 MHz) and a uPD7759 (at 640 kHz),
-// timed in the Z80's clocks (5 MHz) and mixed to one 44.1 kHz channel as MAME's driver mixes them without its
+// timed in the Z80's clocks (5 MHz; System 16A's 4 MHz, SetZ80Clock) and mixed to one 44.1 kHz channel as MAME's driver mixes them without its
 // netlist (the YM2151 at 0.43, the uPD7759 at 0.48).
 #pragma once
 
@@ -23,6 +23,11 @@ public:
     static constexpr uint32_t kSampleRate = 44100;
 
     Sound();
+    // The Z80's clock, which the times given are in (kZ80Clock unless set)
+    void SetZ80Clock(uint64_t hz);
+    // The YM2151's share of the mix, in hundredths (MAME's route: 43 on System 16B, 50 on a System 16A board with
+    // no uPD7751)
+    void SetYmShare(int32_t hundredths);
     ~Sound();
     void Reset();
 
