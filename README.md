@@ -6,8 +6,8 @@ YM2151 and uPD7759 sound on a Z80) run alongside it.
 
 > **Early work.** Eighteen games run in the interpreter, with sound, nearly all of them the same as MAME frame for
 > frame in the tests so far, among them *Shinobi*, *Altered Beast*, *Golden Axe*, *Aurail*, *E-SWAT* and *Tetris*.
-> All of them also run as translated code, on a PC and on AmigaOS 4 (an X5000 at full speed), and a launcher
-> finds the player's sets and starts them. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
+> All of them also run as translated code on a PC, and all but *Sonic Boom* have been run on AmigaOS 4 (an X5000
+> at full speed); a launcher finds the player's sets and starts them. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
 
 ## Trying it
 

@@ -143,8 +143,10 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   its files kept in user/ beside it. Passing Shot started from its page full screen and muted, upright; a coin,
   start, a direction and a button pressed on the machine's keyboard took it into a match. Wrestle War, run alone,
   took a coin and start into a match too (6.91 ms a frame). Everything closed cleanly.
+  Sonic Boom has run there only as far as the launcher's tick; on Windows it plays.
 - **Controls.** Two players (keyboard and a gamepad each) and a fourth button (Passing Shot's). Coins, starts and
-  both players tried with key presses on Windows (Shinobi, Altered Beast).
+  both players tried with key presses on Windows (Shinobi, Altered Beast). The fourth button is wired but not yet
+  tried in a game.
 - Next: the timing
   slips (the 68000's cycle counts); sound against MAME.
 
