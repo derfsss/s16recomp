@@ -48,8 +48,18 @@ static uint8_t Combine(const double (&weights)[6], unsigned value, unsigned sixt
     return static_cast<uint8_t>(static_cast<int>(sum + 0.5));
 }
 
-Video::Video(const std::vector<uint8_t> &tiles, const std::vector<uint8_t> &sprites) : m_tiles(tiles) {
+Video::Video(const std::vector<uint8_t> &tiles, const std::vector<uint8_t> &sprites) {
+    // three bit planes, a third of the ROM each (the first the lowest bit), 0x80 the left pixel
     m_tileCount = static_cast<unsigned>(tiles.size() / 3 / 8);
+    const size_t third = tiles.size() / 3;
+    m_tilePixels.resize(static_cast<size_t>(m_tileCount) * 64);
+    for (size_t row = 0; row < static_cast<size_t>(m_tileCount) * 8; row++) {
+        for (unsigned x = 0; x < 8; x++) {
+            const uint8_t bit = static_cast<uint8_t>(0x80 >> x);
+            m_tilePixels[row * 8 + x] = static_cast<uint8_t>(((tiles[row + 2 * third] & bit) ? 4 : 0) |
+                                                             ((tiles[row + third] & bit) ? 2 : 0) | ((tiles[row] & bit) ? 1 : 0));
+        }
+    }
     m_spriteWords.resize(sprites.size() / 2);
     for (size_t i = 0; i < m_spriteWords.size(); i++) {
         m_spriteWords[i] = static_cast<uint16_t>((sprites[i * 2] << 8) | sprites[i * 2 + 1]);
@@ -78,14 +88,6 @@ void Video::Latch(const uint8_t *text) {
     }
 }
 
-uint8_t Video::TilePixel(unsigned code, unsigned x, unsigned y) const {
-    code %= m_tileCount;
-    const size_t third = m_tiles.size() / 3, at = code * 8 + y;
-    const uint8_t bit = static_cast<uint8_t>(0x80 >> x);
-    return static_cast<uint8_t>(((m_tiles[at + 2 * third] & bit) ? 4 : 0) | ((m_tiles[at + third] & bit) ? 2 : 0) |
-                                ((m_tiles[at] & bit) ? 1 : 0));
-}
-
 uint32_t Video::Colour(const Ram &ram, unsigned pen) const {
     const uint16_t value = Word(ram.palette, pen & 0x7FF);
     // sBGR BBBB GGGG RRRR: each colour's low bit is with the others at the top
@@ -96,58 +98,74 @@ uint32_t Video::Colour(const Ram &ram, unsigned pen) const {
     return static_cast<uint32_t>(table[r] << 16 | table[g] << 8 | table[b]);
 }
 
-// One of the two paged layers (0 the foreground, 1 the background): only tiles of `category` (their bit 15).
-// Each 8-line row takes its own scroll (row scroll, and the alternate layer); with column scroll, each 16-pixel
-// column its own Y as well. The four pages tile a 1024x512 picture, two across and two down.
-void Video::DrawLayer(const Ram &ram, int which, int category, bool opaque, uint8_t mark) {
+// One of the two paged layers (0 the foreground, 1 the background). Each 8-line row takes its own scroll (row
+// scroll, and the alternate layer); with column scroll, each 16-pixel column its own Y as well. The four pages tile
+// a 1024x512 picture, two across and two down. MAME draws each layer twice, a category (a tile's bit 15) at a time,
+// with its own priority mark; as each pixel is one tile's, one pass marking by the tile's category is the same.
+// `opaque` draws pen 0 too, and marks nothing (the background's first pass).
+void Video::DrawLayer(const Ram &ram, int which, bool opaque, const uint8_t (&mark)[2]) {
     const uint16_t xscroll = m_latchedX[which], yscroll = m_latchedY[which], pages = m_latchedPages[which];
     const bool columns = yscroll & 0x8000;
     for (int y = 0; y < kHeight; y++) {
         const uint16_t rowscroll = Word(ram.text, 0xF80 / 2 + 0x40 / 2 * which + y / 8);
-        for (int x = 0; x < kWidth; x++) {
-            uint16_t effx = (xscroll & 0x8000) ? rowscroll : xscroll;
-            uint16_t effy = columns ? Word(ram.text, 0xF16 / 2 + 0x40 / 2 * which + (x + 8) / 16) : yscroll;
-            uint16_t effpages = pages;
-            if (rowscroll & 0x8000) {
-                effx = m_latchedX[which + 2];
-                effy = m_latchedY[which + 2];
-                effpages = m_latchedPages[which + 2];
+        uint16_t effx = (xscroll & 0x8000) ? rowscroll : xscroll, effy = yscroll, effpages = pages;
+        const bool alternate = rowscroll & 0x8000;
+        if (alternate) {
+            effx = m_latchedX[which + 2];
+            effy = m_latchedY[which + 2];
+            effpages = m_latchedPages[which + 2];
+        }
+        const unsigned xoffset = (0xC0 - effx) & 0x3FF;
+        uint16_t *pen = m_pen[y];
+        uint8_t *priority = m_priority[y];
+        for (int x = 0; x < kWidth;) {
+            if (columns && !alternate) {
+                effy = Word(ram.text, 0xF16 / 2 + 0x40 / 2 * which + (x + 8) / 16);
             }
-            const unsigned vx = (x + ((0xC0 - effx) & 0x3FF)) & 0x3FF, vy = (y + (effy & 0x1FF)) & 0x1FF;
+            const unsigned vx = (x + xoffset) & 0x3FF, vy = (y + (effy & 0x1FF)) & 0x1FF;
             const unsigned quarter = (vy >= 256 ? 2 : 0) + (vx >= 512 ? 1 : 0);
             const unsigned page = (effpages >> (4 * quarter)) & 0xF;
             const uint16_t data = Word(ram.tile, page * 64 * 32 + ((vy & 255) / 8) * 64 + (vx & 511) / 8);
-            if (((data >> 15) & 1) != category) {
-                continue;
-            }
             unsigned code = data & 0x1FFF;
             code = tileBank[code / 0x1000] * 0x1000 + code % 0x1000;
-            const uint8_t pixel = TilePixel(code, vx & 7, vy & 7);
-            if (pixel == 0 && !opaque) {
-                continue;
+            const uint8_t *row = TileRow(code, vy & 7);
+            const uint16_t colour = static_cast<uint16_t>(((data >> 6) & 0x7F) * 8);
+            const uint8_t m = opaque ? 0 : mark[data >> 15];
+            // to the end of this tile, or of this 16-pixel column (column scroll), or of the screen
+            int end = x + 8 - static_cast<int>(vx & 7);
+            if (columns && !alternate) {
+                end = std::min(end, ((x + 8) & ~15) + 8);
             }
-            m_pen[y][x] = static_cast<uint16_t>(((data >> 6) & 0x7F) * 8 + pixel);
-            m_priority[y][x] |= mark;
+            end = std::min(end, kWidth);
+            for (unsigned px = vx & 7; x < end; x++, px++) {
+                const uint8_t pixel = row[px];
+                if (pixel == 0 && !opaque) {
+                    continue;
+                }
+                pen[x] = static_cast<uint16_t>(colour + pixel);
+                priority[x] |= m;
+            }
         }
     }
 }
 
 // The text layer: 64x28 tiles, of which the 40 columns from 24 show
-void Video::DrawText(const Ram &ram, int category, uint8_t mark) {
+void Video::DrawText(const Ram &ram, const uint8_t (&mark)[2]) {
     for (int y = 0; y < kHeight; y++) {
-        for (int x = 0; x < kWidth; x++) {
-            const unsigned tx = x + 192;
-            const uint16_t data = Word(ram.text, (y / 8) * 64 + tx / 8);
-            if (((data >> 15) & 1) != category) {
-                continue;
+        uint16_t *pen = m_pen[y];
+        uint8_t *priority = m_priority[y];
+        for (int column = 24; column < 64; column++) {
+            const uint16_t data = Word(ram.text, (y / 8) * 64 + column);
+            const uint8_t *row = TileRow(tileBank[0] * 0x1000 + (data & 0x1FF), y & 7);
+            const uint16_t colour = static_cast<uint16_t>(((data >> 9) & 7) * 8);
+            const uint8_t m = mark[data >> 15];
+            const int x0 = (column - 24) * 8;
+            for (int px = 0; px < 8; px++) {
+                if (row[px]) {
+                    pen[x0 + px] = static_cast<uint16_t>(colour + row[px]);
+                    priority[x0 + px] |= m;
+                }
             }
-            const unsigned code = tileBank[0] * 0x1000 + (data & 0x1FF);
-            const uint8_t pixel = TilePixel(code, tx & 7, y & 7);
-            if (pixel == 0) {
-                continue;
-            }
-            m_pen[y][x] = static_cast<uint16_t>(((data >> 9) & 7) * 8 + pixel);
-            m_priority[y][x] |= mark;
         }
     }
 }
@@ -236,15 +254,12 @@ void Video::Draw(const Ram &ram, uint32_t *rgb) {
         return;
     }
     std::memset(m_priority, 0, sizeof m_priority);
-    // the background opaque, both categories; again to mark where its pixels are; the foreground; the text
-    DrawLayer(ram, 1, 0, true, 0x00);
-    DrawLayer(ram, 1, 1, true, 0x00);
-    DrawLayer(ram, 1, 0, false, 0x01);
-    DrawLayer(ram, 1, 1, false, 0x02);
-    DrawLayer(ram, 0, 0, false, 0x02);
-    DrawLayer(ram, 0, 1, false, 0x04);
-    DrawText(ram, 0, 0x04);
-    DrawText(ram, 1, 0x08);
+    // the background opaque; again to mark where its pixels are; the foreground; the text (each with a mark for
+    // either category of tile: MAME's two passes a layer)
+    DrawLayer(ram, 1, true, {0, 0});
+    DrawLayer(ram, 1, false, {0x01, 0x02});
+    DrawLayer(ram, 0, false, {0x02, 0x04});
+    DrawText(ram, {0x04, 0x08});
     DrawSprites(ram);
     for (int y = 0; y < kHeight; y++) {
         for (int x = 0; x < kWidth; x++) {

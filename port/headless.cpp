@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp headless: runs a game with no window, and saves its RAM and pictures at the frames given, named as
 // tools/mame_dump.lua names MAME's, for tools/compare.py.
-//   headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--log-mapper]
+//   headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--wav <file>]
+//            [--log-mapper]
 // --inputs: lines "<frame> <SERVICE> <P1> <P2>" (hex, active low): from the end of that frame on, those inputs, as
 // tools/mame_dump.lua takes them in MAME.
 #include "../board/machine.h"
@@ -55,6 +56,7 @@ int main(int argc, char **argv) {
         uint8_t service, p1, p2;
     };
     std::map<uint64_t, Inputs> inputs;
+    std::string wavPath;
     for (int i = 4; i < argc; i++) {
         if (!strcmp(argv[i], "--dsw1") && i + 1 < argc) {
             machine.dsw1 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
@@ -73,11 +75,18 @@ int main(int argc, char **argv) {
                                   static_cast<uint8_t>(std::stoul(c, nullptr, 16))};
                 }
             }
+        } else if (!strcmp(argv[i], "--wav") && i + 1 < argc) {
+            wavPath = argv[++i];
         } else if (!strcmp(argv[i], "--log-mapper")) {
             machine.logMapper = true;
         }
     }
     machine.Reset();
+    uint64_t drqs = 0;
+    machine.sound.drq = [&] {
+        drqs++;
+        machine.soundCpu.Nmi();
+    };
     const uint64_t last = *frames.rbegin();
     while (machine.frame < last) {
         machine.RunFrame([&] {
@@ -109,6 +118,21 @@ int main(int argc, char **argv) {
             fclose(f);
         });
     }
-    fprintf(stderr, "%llu frames, pc %06X\n", static_cast<unsigned long long>(machine.frame), machine.cpu.pc);
+    if (!wavPath.empty()) {
+        const std::vector<int16_t> &audio = machine.sound.audio;
+        FILE *f = fopen(wavPath.c_str(), "wb");
+        auto u32 = [&](uint32_t v) { const uint8_t b[4] = {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)}; fwrite(b, 1, 4, f); };
+        auto u16 = [&](uint16_t v) { const uint8_t b[2] = {uint8_t(v), uint8_t(v >> 8)}; fwrite(b, 1, 2, f); };
+        const uint32_t bytes = static_cast<uint32_t>(audio.size() * 2);
+        fwrite("RIFF", 1, 4, f); u32(36 + bytes); fwrite("WAVEfmt ", 1, 8, f); u32(16); u16(1); u16(1);
+        u32(s16::Sound::kSampleRate); u32(s16::Sound::kSampleRate * 2); u16(2); u16(16);
+        fwrite("data", 1, 4, f); u32(bytes);
+        for (int16_t v : audio) {
+            u16(static_cast<uint16_t>(v)); // (little-endian, whatever the host)
+        }
+        fclose(f);
+    }
+    fprintf(stderr, "%llu frames, pc %06X, %llu uPD7759 data requests\n", static_cast<unsigned long long>(machine.frame),
+            machine.cpu.pc, static_cast<unsigned long long>(drqs));
     return 0;
 }

@@ -5,13 +5,21 @@
 `cpu/` is taken from [cps2recomp](https://github.com/tmcleroy/cps2recomp), copyright (C) 2026 Tommy McLeroy,
 GPL-3.0-only (the same licence as this project; see [LICENSE](LICENSE)). `cpu/COMMIT` says which version.
 
+`board/sound.cpp` follows cps2recomp's `machine/cps1_sound.cpp` (the same licence).
+
+## ymfm
+
+`third_party/ymfm*` is [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles (BSD-3-Clause, the licence
+below; copyright (c) 2021, Aaron Giles), as cps2recomp keeps it: its OPM (YM2151) sources, unchanged.
+
 ## MAME
 
-`board/video.*` follows the logic of these MAME files, which are under the BSD-3-Clause licence below:
+These follow the logic of MAME files under the BSD-3-Clause licence below:
 
-- `src/mame/sega/segaic16.cpp`, `sega16sp.cpp`, `segas16b_v.cpp`, `segas16b.cpp`, `315_5195.cpp`:
-  copyright-holders Aaron Giles.
-- `src/emu/video/resnet.cpp`: copyright-holders Couriersud.
+- `board/video.*` and `board/machine.*`: `src/mame/sega/segaic16.cpp`, `sega16sp.cpp`, `segas16b_v.cpp`,
+  `segas16b.cpp`, `315_5195.cpp` (copyright-holders Aaron Giles); `src/emu/video/resnet.cpp` (Couriersud).
+- `board/upd7759.*`, a port: `src/devices/sound/upd7759.cpp` (copyright-holders Juergen Buchmueller, Mike Balfour,
+  Howie Cohen, Olivier Galibert, Aaron Giles).
 
 ```text
 Redistribution and use in source and binary forms, with or without modification, are permitted provided that the

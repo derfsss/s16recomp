@@ -20,6 +20,7 @@ Machine::Machine(const Roms &roms, RomBoard board)
     // the 171-5358 ROM board's sprite banks (MAME's alternate_banklist)
     static const uint8_t banks5358[16] = {0, 255, 255, 255, 255, 255, 255, 3, 255, 255, 255, 2, 255, 1, 0, 255};
     std::copy(std::begin(banks5358), std::end(banks5358), video.spriteBank);
+    sound.drq = [this] { soundCpu.Nmi(); };
 }
 
 void Machine::Reset() {
@@ -32,6 +33,7 @@ void Machine::Reset() {
     Remap();
     cpu.Reset(true);
     soundCpu.Reset();
+    sound.Reset();
     cpu.cycles = 0;
     soundCpu.cycles = 0;
     m_mainCycles = m_soundCycles = 0;
@@ -278,8 +280,8 @@ void Machine::Write(uint16_t address, uint8_t value) {
 
 uint8_t Machine::In(uint16_t port) {
     switch (port & 0xC0) {
-    case 0x00: return 0x00;  // the YM2151's status: not busy (no sound yet)
-    case 0x80: return 0x80;  // the uPD7759: idle (no sound yet)
+    case 0x00: return sound.ReadYm(soundCpu.cycles);
+    case 0x80: return sound.UpdNotBusy(soundCpu.cycles) ? 0x80 : 0x00;
     case 0xC0:
         m_soundIrq = false;
         soundCpu.SetInterruptLine(false);
@@ -289,8 +291,11 @@ uint8_t Machine::In(uint16_t port) {
 }
 
 void Machine::Out(uint16_t port, uint8_t value) {
-    if ((port & 0xC0) == 0x40) {
-        // the uPD7759's control, and the sample ROMs' bank (the 171-5358 board's: D5-D2 a ROM, D1-D0 A15-A14)
+    switch (port & 0xC0) {
+    case 0x00: sound.WriteYm(port & 1, value, soundCpu.cycles); break;
+    case 0x40: {
+        sound.UpdControl(value, soundCpu.cycles);
+        // the sample ROMs' bank (the 171-5358 board's: D5-D2 a ROM, D1-D0 A15-A14)
         uint32_t bank = 0;
         if (!(value & 0x04)) bank = 0x00000;
         if (!(value & 0x08)) bank = 0x10000;
@@ -299,6 +304,9 @@ void Machine::Out(uint16_t port, uint8_t value) {
         bank += (value & 0x03) * 0x4000;
         const uint32_t size = static_cast<uint32_t>(m_roms.soundcpu.size()) - 0x10000;
         m_soundBank = 0x10000 + bank % size;
+        break;
+    }
+    case 0x80: sound.UpdWrite(value, soundCpu.cycles); break;
     }
 }
 
@@ -323,6 +331,9 @@ void Machine::RunFrame(const std::function<void()> &atVblank) {
         }
         while (static_cast<double>(soundCpu.cycles) < m_soundCycles) {
             soundCpu.cycles += soundCpu.Step();
+            if (sound.NextEvent() <= soundCpu.cycles) {
+                sound.RunTo(soundCpu.cycles); // (the uPD7759's DRQ is the Z80's NMI: run them in step)
+            }
         }
         if (line == kLatchLine) {
             video.Latch(textRam.data());

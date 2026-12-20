@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of cps2recomp.
-// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed.
+// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed; an NMI.
 //
 // The sound CPU: a Zilog Z80, which runs the game's sound driver (the QSound program ROM).
 //
@@ -62,6 +62,10 @@ public:
     void SetInterruptLine(bool up) {
         m_level = true;
         m_interrupt = up;
+    }
+    // The non-maskable interrupt, on its edge: taken before the next instruction (s16recomp: the uPD7759's DRQ)
+    void Nmi() {
+        m_nmi = true;
     }
     // One instruction or interrupt; the clock cycles it took (not added to `cycles`)
     unsigned Step();
@@ -183,6 +187,7 @@ public:
 private:
     bool m_interrupt = false;
     bool m_level = false;   // (SetInterruptLine)
+    bool m_nmi = false;     // (Nmi)
     bool m_afterEI = false; // (interrupts are taken one instruction after EI)
     unsigned m_cycles = 0;
     bool m_jumped = false;  // the instruction went somewhere the translator cannot follow

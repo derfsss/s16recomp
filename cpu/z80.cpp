@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of cps2recomp.
-// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed.
+// Modified for s16recomp, 2026-12-20: taken from cps2recomp (see cpu/COMMIT); the CPS video hooks removed; an NMI.
 
 #include "z80.h"
 #include <cstdio>
@@ -62,6 +62,7 @@ void Z80::Reset() {
     iff1 = iff2 = halted = false;
     mode = 0;
     m_interrupt = false;
+    m_nmi = false;
     m_afterEI = false;
     depth = 0;
     for (auto &v : r) {
@@ -399,6 +400,17 @@ bool Z80::BlockCompare(int step, bool repeat) {
 
 // Takes the interrupt if the line is up and interrupts are on; the cycles that took (0: none taken)
 unsigned Z80::TakeInterrupt() {
+    if (m_nmi) {
+        // (whatever the flip-flops; IFF2 keeps IFF1 for RETN to put back)
+        m_nmi = false;
+        halted = false;
+        iff2 = iff1;
+        iff1 = false;
+        refresh++;
+        Push(pc);
+        pc = 0x0066;
+        return 11;
+    }
     if (!(m_interrupt && iff1 && !m_afterEI)) {
         return 0;
     }

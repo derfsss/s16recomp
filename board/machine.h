@@ -9,6 +9,7 @@
 #include "../cpu/m68k.h"
 #include "../cpu/z80.h"
 #include "roms.h"
+#include "sound.h"
 #include "video.h"
 
 #include <cstdint>
@@ -44,6 +45,7 @@ public:
     M68K cpu;
     Z80 soundCpu;
     Video video;
+    Sound sound; // (its `audio` fills as frames run: take the samples from it)
     uint64_t frame = 0;
     bool logMapper = false;
 

@@ -39,13 +39,15 @@ public:
     uint8_t tileBank[2] = {0, 1};
 
 private:
-    void DrawLayer(const Ram &ram, int which, int category, bool opaque, uint8_t mark);
-    void DrawText(const Ram &ram, int category, uint8_t mark);
+    void DrawLayer(const Ram &ram, int which, bool opaque, const uint8_t (&mark)[2]);
+    void DrawText(const Ram &ram, const uint8_t (&mark)[2]);
     void DrawSprites(const Ram &ram);
-    uint8_t TilePixel(unsigned code, unsigned x, unsigned y) const;
+    const uint8_t *TileRow(unsigned code, unsigned y) const {
+        return &m_tilePixels[((code % m_tileCount) * 8 + y) * 8];
+    }
     uint32_t Colour(const Ram &ram, unsigned pen) const;
 
-    const std::vector<uint8_t> &m_tiles;
+    std::vector<uint8_t> m_tilePixels; // the tiles decoded: a byte a pixel, 64 a tile
     std::vector<uint16_t> m_spriteWords;
     unsigned m_tileCount;
     uint16_t m_latchedPages[4] = {}, m_latchedY[4] = {}, m_latchedX[4] = {};
