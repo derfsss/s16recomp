@@ -55,8 +55,10 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 - **A window.** `make window` builds `build/s16recomp` (SDL3, linked statically; on Windows from MSYS2's UCRT64
   shell, a program that needs only Windows' own DLLs): the picture scaled to the window, keyboard or gamepad, sound,
   paced to the board's 60.05 Hz. It runs Shinobi's attract mode; play by hand is still to be tried.
-- Next: the AmigaOS build (cps2recomp's toolchain and SDL3), then translation (explore and the block check), then
-  the launcher, then the next games.
+- **AmigaOS 4.** `OS4_IMAGE=... tools/amigaos4/build.sh` cross-builds the same program (clib4, SDL3 linked
+  statically) as `build/amigaos4/s16recomp.stripped`. Not yet run on an Amiga.
+- Next: translation (explore and the block check, from cps2recomp's translator), then the launcher, then the next
+  games.
 
 ## Rules
 

@@ -1,5 +1,6 @@
 # s16recomp: the tools so far. `make` builds build/render and build/headless.
 CXX ?= g++
+BUILD ?= build
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -Wno-unused-parameter
 
 BOARD := board/video.cpp board/roms.cpp
@@ -26,10 +27,10 @@ ifneq ($(MSYSTEM),)
 WINDOW_LDFLAGS ?= -static -mwindows
 endif
 
-window: build/s16recomp
+window: $(BUILD)/s16recomp
 
-build/s16recomp: port/main.cpp board/machine.cpp board/machine.h board/sound.h board/upd7759.h $(BOARD) $(BOARD_H) $(CPU) $(SOUND)
-	@mkdir -p build
+$(BUILD)/s16recomp: port/main.cpp board/machine.cpp board/machine.h board/sound.h board/upd7759.h $(BOARD) $(BOARD_H) $(CPU) $(SOUND)
+	@mkdir -p $(BUILD)
 	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) -o $@ port/main.cpp board/machine.cpp $(BOARD) $(CPU) $(SOUND) $(WINDOW_LDFLAGS) $(SDL_LIBS)
 
 .PHONY: window
