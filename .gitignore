@@ -1,0 +1,14 @@
+__pycache__/
+.DS_Store
+build/
+/work
+# never commit game data or anything derived from it
+rom/
+*.zip
+*.key
+*.state
+state*.bin
+*.wav
+program.bin*
+# reference captures from MAME (made from the game's data)
+/ref

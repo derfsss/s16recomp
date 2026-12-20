@@ -1,0 +1,27 @@
+# s16recomp
+
+Native PC and AmigaOS 4 ports of Sega System 16B arcade games, made by static recompilation: the game's 68000
+program is translated into C++ and built into the port, with the board (memory mapper, tile and sprite video,
+YM2151 and uPD7759 sound on a Z80) run alongside it.
+
+> **Early work.** Nothing plays yet. The first game is *Shinobi* (set 5, System 16B, unprotected). See
+> [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
+
+**No game files are included, and none can be committed.** You need your own copy of each game's arcade ROM set,
+from a board you own. Nothing made from the game's data (translated code, captures, ROM images) goes in the
+repository.
+
+## Where it comes from
+
+- The toolkit is [cps2recomp](https://github.com/tmcleroy/cps2recomp) by Tommy McLeroy (GPL-3.0): its 68000 and Z80
+  cores, the translator and the runtime the translated code runs on. Their files keep their copyright headers.
+- The System 16B board follows [MAME](https://github.com/mamedev/mame)'s drivers by Aaron Giles (`segas16b`,
+  `segaic16`, `sega16sp`, `315_5195`; BSD-3-Clause). Files whose logic comes from them say so and keep MAME's
+  licence notice.
+
+## Licence
+
+GPL-3.0-only, as cps2recomp. See [LICENSE](LICENSE).
+
+This project is not affiliated with, endorsed by, or sponsored by Sega. *Shinobi* and *System 16* are trademarks
+of their owners.
