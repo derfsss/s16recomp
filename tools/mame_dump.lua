@@ -11,9 +11,29 @@ for n in string.gmatch(os.getenv("S16_FRAMES") or "600", "%d+") do
   if tonumber(n) > last then last = tonumber(n) end
 end
 local shares = { "tileram", "textram", "sprites", "paletteram", "workram" }
+-- S16_INPUTS: a file of lines "<frame> <SERVICE> <P1> <P2>" (hex bytes, active low, as the board reads them): from
+-- the end of that frame on, those inputs (tools/inputs.py writes one; build/headless --inputs reads the same file)
+local inputs = {}
+local path = os.getenv("S16_INPUTS")
+if path then
+  for line in io.lines(path) do
+    local f, a, b, c = string.match(line, "^(%d+)%s+(%x+)%s+(%x+)%s+(%x+)")
+    if f then inputs[tonumber(f)] = { SERVICE = tonumber(a, 16), P1 = tonumber(b, 16), P2 = tonumber(c, 16) } end
+  end
+end
+local function apply(values)
+  for tag, value in pairs(values) do
+    local port = manager.machine.ioport.ports[":" .. tag]
+    for _, field in pairs(port.fields) do
+      -- (active low: a 0 bit is pressed)
+      field:set_value(((value & field.mask) == 0) and 1 or 0)
+    end
+  end
+end
 local frame = 0
 emu.register_frame_done(function()
   frame = frame + 1
+  if inputs[frame] then apply(inputs[frame]) end
   if frames[frame] then
     for _, name in ipairs(shares) do
       local s = manager.machine.memory.shares[":" .. name]

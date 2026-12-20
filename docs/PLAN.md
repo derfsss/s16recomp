@@ -49,7 +49,13 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   scroll, the alternate layer, shadow sprites, sprite zoom.
 - The Z80 runs its program, but there is no sound: no YM2151 or uPD7759 yet, and no NMI in the Z80 core (the
   uPD7759's DRQ needs one).
-- Next: play (coins and inputs, in MAME too, by its Lua input API), then sound, then a window.
+- **Play, too.** With the same inputs (a coin, a start, 3,500 frames of made-up play: `tools/inputs.py`, read by
+  both `build/headless --inputs` and `tools/mame_dump.lua`), frames 1000, 1500, 2000 and 4000 of play are the same
+  as MAME's: pictures and video RAM. Frames 600 and 3000 fall in a screen wipe that the game draws over several
+  frames, and differ by about a tenth of a frame's progress (23 of the 200 or so words it writes a frame): the CPU
+  timing again. The game is back in step after it.
+- Next: sound (the YM2151 from cps2recomp's ymfm, the uPD7759 after MAME, the Z80's NMI), then a window and
+  controls.
 
 ## Rules
 

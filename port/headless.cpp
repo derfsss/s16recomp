@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // s16recomp headless: runs a game with no window, and saves its RAM and pictures at the frames given, named as
 // tools/mame_dump.lua names MAME's, for tools/compare.py.
-//   headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--log-mapper]
+//   headless <set> <folder> <frame>[,<frame>...] [--dsw1 XX] [--dsw2 XX] [--inputs <file>] [--log-mapper]
+// --inputs: lines "<frame> <SERVICE> <P1> <P2>" (hex, active low): from the end of that frame on, those inputs, as
+// tools/mame_dump.lua takes them in MAME.
 #include "../board/machine.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <map>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -46,11 +51,28 @@ int main(int argc, char **argv) {
         return 1;
     }
     s16::Machine machine(roms, s16::Machine::RomBoard::Board5358);
+    struct Inputs {
+        uint8_t service, p1, p2;
+    };
+    std::map<uint64_t, Inputs> inputs;
     for (int i = 4; i < argc; i++) {
         if (!strcmp(argv[i], "--dsw1") && i + 1 < argc) {
             machine.dsw1 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
         } else if (!strcmp(argv[i], "--dsw2") && i + 1 < argc) {
             machine.dsw2 = static_cast<uint8_t>(strtoul(argv[++i], nullptr, 16));
+        } else if (!strcmp(argv[i], "--inputs") && i + 1 < argc) {
+            std::ifstream in(argv[++i]);
+            std::string line;
+            while (std::getline(in, line)) {
+                std::istringstream fields(line);
+                uint64_t at;
+                std::string a, b, c;
+                if (fields >> at >> a >> b >> c) {
+                    inputs[at] = {static_cast<uint8_t>(std::stoul(a, nullptr, 16)),
+                                  static_cast<uint8_t>(std::stoul(b, nullptr, 16)),
+                                  static_cast<uint8_t>(std::stoul(c, nullptr, 16))};
+                }
+            }
         } else if (!strcmp(argv[i], "--log-mapper")) {
             machine.logMapper = true;
         }
@@ -60,6 +82,11 @@ int main(int argc, char **argv) {
     while (machine.frame < last) {
         machine.RunFrame([&] {
             const uint64_t n = machine.frame + 1; // (MAME counts the frame ending here as 1)
+            if (auto it = inputs.find(n); it != inputs.end()) {
+                machine.service = it->second.service;
+                machine.player1 = it->second.p1;
+                machine.player2 = it->second.p2;
+            }
             if (!frames.count(n)) {
                 return;
             }
