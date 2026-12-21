@@ -63,6 +63,9 @@ public:
         return Is18();
     }
     uint8_t service = 0xFF, player1 = 0xFF, player2 = 0xFF, dsw1 = 0xFF, dsw2 = 0xFF;
+    // System 18: the 8255 that D. D. Crew's 4-player boards add for players 3 and 4 (game.cfg's extra_8255; set before
+    // Reset). Nothing drives its inputs: they read high.
+    bool extra8255 = false;
 
     M68K cpu;
     Z80 soundCpu;
@@ -151,6 +154,12 @@ private:
     struct Io5296 {
         uint8_t dir = 0, latch[8] = {}, cnt = 0;
     } m_io5296;
+    // (the extra 8255, in mode 0 only: its control word, as it resets all inputs, and what each port outputs)
+    struct Extra8255 {
+        uint8_t control = 0x9B, out[3] = {};
+    } m_extra8255;
+    uint8_t Extra8255Read(unsigned port) const;
+    void Extra8255Write(unsigned port, uint8_t value);
     uint8_t m_vdpMixing = 0;
     bool m_startInVblank = false; // (System 18: the first frame begins with the vertical blank's 38 lines)
     std::vector<uint16_t> m_vdpLines;  // (System 18: the VDP's lines this frame, kHeight of kWidth)
@@ -196,6 +205,7 @@ private:
         bool vdpEnable, displayEnable, flip;
         uint8_t tileBank[8];
         uint8_t spriteBank[16];
+        Extra8255 extra8255;
     } m_checkSaved18{};
     bool m_checking = false;
     // A frame's clocks a line: the 68000's, the Z80's (by the board)

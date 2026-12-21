@@ -85,6 +85,7 @@ int main(int argc, char **argv) {
     // (the DIP switches: game.cfg's, MAME's defaults; the command line's over them)
     machine.dsw1 = static_cast<uint8_t>(std::stoul(roms.Config("dsw1", "FF"), nullptr, 16));
     machine.dsw2 = static_cast<uint8_t>(std::stoul(roms.Config("dsw2", "FF"), nullptr, 16));
+    machine.extra8255 = roms.SetConfig("extra_8255") == "yes";
     struct Inputs {
         uint8_t service, p1, p2;
     };
@@ -170,7 +171,7 @@ int main(int argc, char **argv) {
     std::mt19937 random(static_cast<uint32_t>(autoSeed));
     uint8_t heldP1 = 0xFF, heldP2 = 0xFF;
     unsigned coin1 = 0x01, coin2 = 0x02; // (game.cfg's coin_bits: where a game moves coin 1)
-    sscanf(roms.Config("coin_bits", "01 02").c_str(), "%x %x", &coin1, &coin2);
+    sscanf(roms.SetConfig("coin_bits", "01 02").c_str(), "%x %x", &coin1, &coin2);
     auto madeUp = [&](uint64_t n) {
         if (n < 200) {
             return;

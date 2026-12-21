@@ -27,6 +27,11 @@ struct Roms {
         auto it = config.find(key);
         return it == config.end() ? otherwise : it->second;
     }
+    // A setting the set played may have its own of ("key.<set>", an other_set's: its coin_bits, say), else the game's
+    std::string SetConfig(const std::string &key, const std::string &otherwise = "") const {
+        auto it = played.empty() ? config.end() : config.find(key + "." + played);
+        return it == config.end() ? Config(key, otherwise) : it->second;
+    }
 };
 
 // game.cfg's "key = value" lines (a line starting with # a comment)

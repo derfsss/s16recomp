@@ -100,6 +100,7 @@ void Machine::Reset() {
     if (Is18()) {
         // (the 315-5296 as it resets: its ports inputs, each output's callback given 0, its CNT pins low)
         m_io5296 = Io5296{};
+        m_extra8255 = Extra8255{};
         for (unsigned port = 0; port < 8; port++) {
             Io5296Out(port, 0);
         }
@@ -534,7 +535,8 @@ bool Machine::ReadsBackWrites(uint32_t address) {
 
 void Machine::BeginCheck() {
     if (Is18()) {
-        m_checkSaved18 = {m_io5296, m_toSound, m_soundPbf, m_vdpMixing, m_vdpEnable, video.displayEnable, video.flip, {}, {}};
+        m_checkSaved18 = {m_io5296, m_toSound, m_soundPbf, m_vdpMixing, m_vdpEnable, video.displayEnable, video.flip, {}, {},
+                          m_extra8255};
         std::copy(std::begin(video.tileBank), std::end(video.tileBank), m_checkSaved18.tileBank);
         std::copy(std::begin(video.spriteBank), std::end(video.spriteBank), m_checkSaved18.spriteBank);
         vdp.BeginTrial();
@@ -585,6 +587,7 @@ void Machine::EndCheck() {
     }
     if (Is18()) {
         m_io5296 = m_checkSaved18.io;
+        m_extra8255 = m_checkSaved18.extra8255;
         m_toSound = m_checkSaved18.toSound;
         m_soundPbf = m_checkSaved18.pbf;
         m_vdpMixing = m_checkSaved18.vdpMixing;
@@ -654,8 +657,36 @@ uint16_t Machine::Io18Read(uint32_t offset) {
         return static_cast<uint16_t>((OpenBus() & 0xFF00) | value);
     }
     case 0x2000 / 2: return (offset & 1) ? dsw1 : service;
+    case 0x3000 / 2:
+        // (MAME's ddcrew_custom_io_r: the extra 8255's ports A-C at 3020-3024, a byte with the high byte clear)
+        if (extra8255 && offset >= 0x3020 / 2 && offset <= 0x3024 / 2) {
+            return Extra8255Read(offset - 0x3020 / 2);
+        }
+        break;
     }
     return OpenBus();
+}
+
+uint8_t Machine::Extra8255Read(unsigned port) const {
+    const uint8_t c = m_extra8255.control, in = 0xFF;
+    switch (port) {
+    case 0: return (c & 0x10) ? in : m_extra8255.out[0];
+    case 1: return (c & 0x02) ? in : m_extra8255.out[1];
+    default:
+        return static_cast<uint8_t>(((c & 0x08) ? (in & 0xF0) : (m_extra8255.out[2] & 0xF0)) |
+                                    ((c & 0x01) ? (in & 0x0F) : (m_extra8255.out[2] & 0x0F)));
+    }
+}
+
+void Machine::Extra8255Write(unsigned port, uint8_t value) {
+    if (port < 3) {
+        m_extra8255.out[port] = value;
+    } else if (value & 0x80) {
+        m_extra8255 = Extra8255{value, {}}; // (a mode set clears the outputs)
+    } else {
+        const uint8_t bit = static_cast<uint8_t>(1u << ((value >> 1) & 7));
+        m_extra8255.out[2] = (value & 1) ? (m_extra8255.out[2] | bit) : (m_extra8255.out[2] & ~bit);
+    }
 }
 
 void Machine::Io18Write(uint32_t offset, uint16_t value, bool low) {
@@ -667,6 +698,12 @@ void Machine::Io18Write(uint32_t offset, uint16_t value, bool low) {
     case 0x0000 / 2:
     case 0x1000 / 2: Io5296Write(offset & 0x3F, static_cast<uint8_t>(value)); break;
     case 0x2000 / 2: m_vdpMixing = static_cast<uint8_t>(value); break; // (the video control latch: the VDP's mixing)
+    case 0x3000 / 2:
+        // (MAME's ddcrew_custom_io_w: the extra 8255 at 3020-3026)
+        if (extra8255 && offset >= 0x3020 / 2 && offset <= 0x3026 / 2) {
+            Extra8255Write(offset - 0x3020 / 2, static_cast<uint8_t>(value));
+        }
+        break;
     }
 }
 
@@ -1115,6 +1152,9 @@ void Machine::Serialize(cps2recomp::Archive &ar) {
         ar.Pod(m_soundPbf);
         ar.Pod(m_soundBank18);
         ar.Pod(m_startInVblank);
+        if (extra8255) {
+            ar.Pod(m_extra8255); // (only on its boards: the other games' states are as they were)
+        }
         vdp.Serialize(ar);
     }
     if (!ar.Saving() && ar.Ok()) {

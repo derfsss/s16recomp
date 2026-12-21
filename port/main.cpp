@@ -443,6 +443,7 @@ int Run(Game &g) {
         machine.mode = cps2recomp::M68K::Mode::Native;
     }
     g.ApplyBoard();
+    machine.extra8255 = g.roms->SetConfig("extra_8255") == "yes";
     if (opt.makeTitleHere || !opt.makeTitle.empty()) {
         // (the title frames were found with game.cfg's switches, not the player's Board settings)
         machine.dsw1 = static_cast<uint8_t>(std::stoul(g.Config("dsw1", "FF"), nullptr, 16));
@@ -454,7 +455,7 @@ int Run(Game &g) {
     g.rotate = atoi(g.Config("rotate", "0").c_str());
     {
         unsigned p1 = 0x01, p2 = 0x02;
-        if (sscanf(g.Config("coin_bits", "01 02").c_str(), "%x %x", &p1, &p2) == 2) {
+        if (sscanf(g.roms->SetConfig("coin_bits", "01 02").c_str(), "%x %x", &p1, &p2) == 2) {
             g.coinBits[0] = static_cast<uint8_t>(p1);
             g.coinBits[1] = static_cast<uint8_t>(p2);
         }

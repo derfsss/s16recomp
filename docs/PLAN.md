@@ -57,8 +57,11 @@ envelopes correlate 1.000 for all but Hammer Away (0.986, where both clip). The 
 
 Ten other sets play through these games' programs: Shadow Dancer (US) and (Japan), Desert Breaker (Japan), two more of
 Alien Storm and five more of D. D. Crew (the bootleg sets of their other FD1094 keys). Each matches MAME's at the same
-four frames, interpreted and translated. The translator finds 72% to 98% of the translated instructions moved in them
-(Desert Breaker's Japanese set has them in place), and they run at most 18% slower than the game's own set on the PC.
+four frames, interpreted and translated, and their translated code is block-checked in play and in attract mode. The
+translator finds 72% to 98% of the translated instructions moved in them (Desert Breaker's Japanese set has them in
+place), and they run at most 18% slower than the game's own set on the PC, which is as fast as without them. D. D.
+Crew's 4-player boards add an 8255 at 3020-3026 for players 3 and 4 (game.cfg's `extra_8255.<set>`): s16recomp has it,
+with nobody at those controls.
 
 MAME's machine starts where its screen's vertical blank starts (System 16's too), so the 68000 runs 262 lines to its
 first vertical blank interrupt: s16recomp's System 18 does the same (its System 16 not yet). Without it the 68000 is 38 lines ahead of the Z80
@@ -183,8 +186,9 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 - The games read `.zip` and `.7z` sets (recomp-common's archive reader), finding each file by its CRC32: all
   sixteen run the same from MAME's merged zips as from folders.
 - Wrestle War (game.cfg's `rotate = 270`) is shown turned, in a portrait window.
-- game.cfg's `coin_bits` names the SERVICE port's coin bits for players 1 and 2 where a game moves them (Alien Storm
-  takes coin 1 at 0x80).
+- game.cfg's `coin_bits` names the SERVICE port's coin bits for players 1 and 2 where a game moves them (Alien Storm's
+  3-player boards take coin 1 at 0x80). A setting can be given for one of the other sets alone, as `<key>.<set>`:
+  Alien Storm's 2-player Japanese set has `coin_bits.astormjd = 01 02`.
 - **The first sixteen on AmigaOS 4.** Each game's program, built with its translated code, run on an X5000 from MAME's
   merged zip for about 18 seconds of attract mode and closed through its window. Every one ran translated, drew its
   attract mode and ended cleanly. Average time a frame, where the board's frame is 16.65 ms: Alien Syndrome 6.4,
