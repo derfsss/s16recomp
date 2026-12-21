@@ -1,0 +1,25 @@
+# quartet2a: from MAME's ROM_START( quartet2a ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   008000   56a8c88e  epr-7728.b9
+maincpu    000001   odd    008000   ee15fcc9  epr-7725.b6
+maincpu    010000   even   008000   bc242123  epr-7729.b10
+maincpu    010001   odd    008000   9d1c48e7  epr-7726.b7
+maincpu    020000   even   008000   3a6a375d  epr-7697.b11
+maincpu    020001   odd    008000   d87b2ca2  epr-7694.b8
+tiles      000000   whole  008000   547a6058  epr-7698.c9
+tiles      008000   whole  008000   77ec901d  epr-7699.c10
+tiles      010000   whole  008000   7e348cce  epr-7700.c11
+sprites    000001   odd    008000   8a1ab7d7  epr-7465.5c
+sprites    000000   even   008000   cb65ae4f  epr-7469.2b
+sprites    010001   odd    008000   b2d3f4f3  epr-7466.6c
+sprites    010000   even   008000   16fc67b1  epr-7470.3b
+sprites    020001   odd    008000   0af68de2  epr-7467.7c
+sprites    020000   even   008000   13fad5ac  epr-7471.4b
+sprites    030001   odd    008000   ddfd40c0  epr-7468.8c
+sprites    030000   even   008000   8e2762ec  epr-7472.5b
+soundcpu   000000   whole  008000   9f291306  epr-7464.1b
+upd7751    000000   whole  000400   6a9534fc  7751.bin
+upd7751data 000000   whole  008000   06ec75fa  epr-7473.1c
+upd7751data 008000   whole  008000   7abd1206  epr-7475.2c
+upd7751data 010000   whole  008000   dbf853b8  epr-7474.3c
+upd7751data 018000   whole  008000   5eba655a  epr-7476.4c

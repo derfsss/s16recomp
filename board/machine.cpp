@@ -32,6 +32,9 @@ Machine::Machine(const Roms &roms, RomBoard board)
         m_soundPerLine = static_cast<double>(kSound16A) / 60 / kLines;
         sound.SetZ80Clock(kSound16A);
         sound.SetYmShare(50);
+        if (!roms.upd7751.empty()) {
+            sound.Set7751(roms.upd7751, roms.upd7751data); // (the YM2151 at 0.43 then)
+        }
         video.system16a = true;
     }
     // (another set of the game than the one translated, game.cfg's other_set: the translated code leaves the instructions
@@ -694,7 +697,7 @@ void Machine::Write(uint16_t address, uint8_t value) {
 
 uint8_t Machine::In(uint16_t port) {
     if (Is16A()) {
-        // (the YM2151 at 00, the latch at C0; the uPD7751's port at 80 not on the boards played here)
+        // (the YM2151 at 00, the latch at C0; the uPD7751's port at 80 is write only)
         switch (port & 0xC0) {
         case 0x00: return sound.ReadYm(soundCpu.cycles);
         case 0xC0: PpiAck(); return m_toSound;
@@ -716,6 +719,8 @@ void Machine::Out(uint16_t port, uint8_t value) {
     if (Is16A()) {
         if ((port & 0xC0) == 0x00) {
             sound.WriteYm(port & 1, value, soundCpu.cycles);
+        } else if ((port & 0xC0) == 0x80) {
+            sound.Command7751(value, soundCpu.cycles);
         }
         return;
     }

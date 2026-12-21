@@ -12,6 +12,8 @@ namespace s16 {
 struct Roms {
     // The bytes as the boards hold them; words are big-endian (the 68000's order) whatever the host's
     std::vector<uint8_t> maincpu, tiles, sprites, soundcpu;
+    // System 16A's uPD7751 sample player: its program ROM inside, and the sample ROMs (empty on a board without it)
+    std::vector<uint8_t> upd7751, upd7751data;
     std::string set;
     // The set it is: `set`, or one of game.cfg's other_set (another region of the game with the same code); and that
     // set's name as the player reads it ("" for the game's own)

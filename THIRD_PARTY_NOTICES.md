@@ -54,7 +54,13 @@ below; copyright (c) 2021, Aaron Giles), as cps2recomp keeps it: its OPM (YM2151
 These follow the logic of MAME files under the BSD-3-Clause licence below:
 
 - `board/video.*` and `board/machine.*`: `src/mame/sega/segaic16.cpp`, `sega16sp.cpp`, `segas16b_v.cpp`,
-  `segas16b.cpp`, `315_5195.cpp` (copyright-holders Aaron Giles); `src/emu/video/resnet.cpp` (Couriersud).
+  `segas16b.cpp`, `segas16a.cpp`, `315_5195.cpp` (copyright-holders Aaron Giles); `src/emu/video/resnet.cpp`
+  (Couriersud); `src/devices/machine/i8255.cpp` (Curt Coder).
+- `cpu/mcs48.*`: `src/devices/cpu/mcs48/mcs48.cpp` (copyright-holders Dan Boris, Mirko Buffoni, Aaron Giles,
+  Couriersud).
+- `board/sound.*`, System 16A's uPD7751 and its 8243: `src/mame/sega/segas16a.cpp` and
+  `src/devices/machine/i8243.cpp` (copyright-holders Aaron Giles); the 8-bit DAC's range as
+  `src/devices/sound/dac.cpp` has it (Aaron Giles).
 - `board/upd7759.*`, a port: `src/devices/sound/upd7759.cpp` (copyright-holders Juergen Buchmueller, Mike Balfour,
   Howie Cohen, Olivier Galibert, Aaron Giles).
 

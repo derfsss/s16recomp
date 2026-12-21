@@ -213,7 +213,8 @@ static bool LoadSet(const std::string &cfgText, const std::string &listText, con
                     Roms &roms, std::vector<std::string> *missingFiles) {
     roms.set = set;
     std::map<std::string, std::vector<uint8_t> *> regions = {
-        {"maincpu", &roms.maincpu}, {"tiles", &roms.tiles}, {"sprites", &roms.sprites}, {"soundcpu", &roms.soundcpu}};
+        {"maincpu", &roms.maincpu}, {"tiles", &roms.tiles}, {"sprites", &roms.sprites}, {"soundcpu", &roms.soundcpu},
+        {"upd7751", &roms.upd7751}, {"upd7751data", &roms.upd7751data}};
 
     // the region sizes, from game.cfg
     ParseConfig(cfgText, roms.config);

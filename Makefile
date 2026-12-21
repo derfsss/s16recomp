@@ -15,7 +15,7 @@ CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -Wno-unused-parameter
 
 BOARD := board/video.cpp board/roms.cpp
 BOARD_H := board/video.h board/roms.h
-CPU := cpu/m68k.cpp cpu/z80.cpp
+CPU := cpu/m68k.cpp cpu/z80.cpp cpu/mcs48.cpp
 SOUND := board/sound.cpp board/upd7759.cpp third_party/ymfm_opm.cpp
 RUNTIME := runtime/recomp.cpp
 RUNTIME_H := runtime/native.h runtime/lift.h

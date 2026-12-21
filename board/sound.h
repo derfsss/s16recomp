@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-only AND BSD-3-Clause
 // s16recomp: System 16B's sound chips on the Z80's side: a YM2151 (ymfm's, at 4 MHz) and a uPD7759 (at 640 kHz),
 // timed in the Z80's clocks (5 MHz; System 16A's 4 MHz, SetZ80Clock) and mixed to one 44.1 kHz channel as MAME's driver mixes them without its
-// netlist (the YM2151 at 0.43, the uPD7759 at 0.48).
+// netlist (the YM2151 at 0.43, the uPD7759 at 0.48). System 16A's uPD7751 (an 8048 playing samples through an 8-bit
+// DAC, at 0.4) is there when Set7751 gives it its ROMs.
 #pragma once
 
 #include "upd7759.h"
@@ -34,6 +35,10 @@ public:
     // The Z80's accesses, at its clock `now`
     void WriteYm(unsigned port, uint8_t value, uint64_t now);
     uint8_t ReadYm(uint64_t now);
+    // System 16A's uPD7751: its program ROM (inside the chip) and the sample ROMs; the YM2151 at 0.43 then
+    void Set7751(const std::vector<uint8_t> &program, const std::vector<uint8_t> &samples);
+    // The Z80's port 80 to it (MAME's upd7751_command_w: D7-D5 the command, D4-D1 a sample ROM's /CS, D0 A14)
+    void Command7751(uint8_t value, uint64_t now);
     // The uPD7759's control (MAME's upd7759_control_w: D7 /MD, D6 /RESET) and data port, and its /BUSY
     void UpdControl(uint8_t value, uint64_t now);
     void UpdWrite(uint8_t value, uint64_t now);
