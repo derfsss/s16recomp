@@ -55,6 +55,11 @@ sprite chip's scratch words; s16recomp leaves them as that does. The 171-5987 an
 the 171-5987 the sprites) through writes to their ROM. The sound against MAME's over 60 seconds of attract mode: the
 envelopes correlate 1.000 for all but Hammer Away (0.986, where both clip). The work RAM is NVRAM here too.
 
+Ten other sets play through these games' programs: Shadow Dancer (US) and (Japan), Desert Breaker (Japan), two more of
+Alien Storm and five more of D. D. Crew (the bootleg sets of their other FD1094 keys). Each matches MAME's at the same
+four frames, interpreted and translated. The translator finds 72% to 98% of the translated instructions moved in them
+(Desert Breaker's Japanese set has them in place), and they run at most 18% slower than the game's own set on the PC.
+
 MAME's machine starts where its screen's vertical blank starts (System 16's too), so the 68000 runs 262 lines to its
 first vertical blank interrupt: s16recomp's System 18 does the same (its System 16 not yet). Without it the 68000 is 38 lines ahead of the Z80
 all along, and Desert Breaker's first voice is lost (its command comes as the Z80 empties its queue). MAME's

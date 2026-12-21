@@ -49,7 +49,7 @@ struct GameInfo {
     const char *genre;       // for the Library's Genre filter, or ""
     const char *cover;       // its cover's name at Collection::covers_url (several apart by "||"), or "": none
     const char *logo;        // its logo's name at Collection::logos_url, the same way, or ""
-    const char *hardware;    // its system: "System 16A" or "System 16B" (from game.cfg's rom_board)
+    const char *hardware;    // its system: "System 16A", "System 16B" or "System 18" (from game.cfg's rom_board)
     const RomFile *files;
     size_t count;
     const OtherSetInfo *others; // (otherCount of them)
@@ -209,7 +209,9 @@ std::vector<std::string> arguments_of(const GameInfo &game, const launcher::Laun
 
 launcher::Description describe_game(const GameInfo &game) {
     launcher::Description d;
-    d.subtitle = std::strcmp(game.hardware, "System 16A") == 0 ? "Sega System 16A" : "Sega System 16B";
+    d.subtitle = std::strcmp(game.hardware, "System 16A") == 0 ? "Sega System 16A"
+                 : std::strcmp(game.hardware, "System 18") == 0  ? "Sega System 18"
+                                                                 : "Sega System 16B";
     d.original = "in the arcade";
     d.file_heading = "ROM SET";
     d.file_intro = "Choose your own copy of the game: its MAME ROM set, as a .zip or .7z, or a folder of its files. It stays where it is: the "

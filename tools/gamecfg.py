@@ -95,8 +95,10 @@ def collection(out, games):
         cfg = config(game)
         rotate = cfg.get("rotate", "0")
         orientation = "Tate" if rotate in ("90", "270") else "Yoko"
-        # (the system, from the board: System 16A's own, or one of System 16B's ROM boards)
-        hardware = {"system16a": "System 16A"}.get(cfg.get("rom_board", ""), "System 16B")
+        # (the system, from the board: System 16A's own, one of System 18's, or one of System 16B's ROM boards)
+        board = cfg.get("rom_board", "")
+        hardware = ("System 16A" if board == "system16a" else
+                    "System 18" if board in ("171-shadow", "171-5874", "171-5987", "837-7525") else "System 16B")
         lines.append("    {%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, k%sFiles, sizeof k%sFiles / sizeof k%sFiles[0], k%sOthers, %d}," % (
             c_string(game), c_string(cfg.get("name", game)), c_string(cfg.get("released", "")), c_string(cfg.get("added", "")),
             c_string(cfg.get("maker", "")), c_string(cfg.get("rom_name", "")), c_string(cfg.get("zip", game)),
