@@ -1,0 +1,18 @@
+# alexkidd: from MAME's ROM_START( alexkidd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   010000   29e87f71  epr-10447.43
+maincpu    000001   odd    010000   25ce5b6f  epr-10445.26
+maincpu    020000   even   010000   05baedb5  epr-10448.42
+maincpu    020001   odd    010000   cd61d23c  epr-10446.25
+tiles      000000   whole  008000   a7962c39  epr-10431.95
+tiles      008000   whole  008000   db8cd24e  epr-10432.94
+tiles      010000   whole  008000   e163c8c2  epr-10433.93
+sprites    000001   odd    008000   522f7618  epr-10437.10
+sprites    000000   even   008000   74e3a35c  epr-10441.11
+sprites    010001   odd    008000   738a6362  epr-10438.17
+sprites    010000   even   008000   86cb9c14  epr-10442.18
+sprites    020001   odd    008000   b391aca7  epr-10439.23
+sprites    020000   even   008000   95d32635  epr-10443.24
+sprites    030001   odd    008000   23939508  epr-10440.29
+sprites    030000   even   008000   82115823  epr-10444.30
+soundcpu   000000   whole  008000   77141cce  epr-10434.12
