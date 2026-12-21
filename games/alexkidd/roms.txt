@@ -16,3 +16,6 @@ sprites    020000   even   008000   95d32635  epr-10443.24
 sprites    030001   odd    008000   23939508  epr-10440.29
 sprites    030000   even   008000   82115823  epr-10444.30
 soundcpu   000000   whole  008000   77141cce  epr-10434.12
+upd7751    000000   whole  000400   6a9534fc  7751.bin
+upd7751data 000000   whole  008000   ad89f6e3  epr-10435.1
+upd7751data 008000   whole  008000   96c76613  epr-10436.2
