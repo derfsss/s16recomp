@@ -26,6 +26,8 @@
 | `afightera` | Action Fighter (unprotected) | System 16A | everything the same to 600; then one frame behind at 1200, two at 3600 |
 | `alexkidd` | Alex Kidd: The Lost Stars (set 2, unprotected) | System 16A, uPD7751 | everything the same to 2400; at 3600 four stack words differ |
 | `quartet2a` | Quartet 2 (unprotected) | System 16A, uPD7751 | pictures and video RAM the same; one stack word differs at 1200 |
+| `shdancer` | Shadow Dancer (World) | System 18, Shadow Dancer's | everything the same |
+| `bloxeedd` | Bloxeed (Japan) | System 18, 171-5874 | everything the same |
 
 The `*d` sets hold the program as the board's FD1094 deciphers it, so the plain board runs them; MAME files them
 under "bootleg". Riot City's set has one program ROM marked as a bad dump in MAME; it runs as MAME runs it.
@@ -39,12 +41,21 @@ leaves it off Fantasy Zone's and Action Fighter's boards, and so does s16recomp.
 seconds of attract mode: the RMS envelopes correlate 0.998 (Quartet 2) and 0.994 (Alex Kidd). MAME keeps a 16A
 board's work RAM as NVRAM: compare with runs of MAME started without its `nv` folder.
 
+System 18 keeps the mapper and 16B's tiles and sprites, with eight tile banks of 0x400 tiles set by a 315-5296 I/O
+chip (which also has the players, the DIP switches and the display's switch). Its Z80 runs at 8 MHz with two YM3438s
+(ymfm's) and an RF5C68 sampler; the sound latch is its NMI. A Mega Drive VDP (315-5313) sits on the bus: Shadow Dancer
+and Bloxeed only write and read its RAM, which s16recomp keeps; the other games draw with it, which s16recomp does not
+do yet. MAME draws System 18's screen a line at a time (the VDP's timer), which shows in the sprite chip's scratch words;
+s16recomp leaves them as that does. Sound against MAME over 60 seconds of attract mode: the envelopes correlate 0.999
+(Shadow Dancer) and 1.000 (Bloxeed). The work RAM is NVRAM here too.
+
 Unclaimed reads (the mapper's unused registers, unknown I/O) give the word on the data bus, the next instruction's,
 as MAME's open bus does: Cotton tests such a bit.
 
 Later: the 171-5797 board (its multiplier and comparator: Golden Axe set 1, Dunk Dream), Time Scanner and SDI and
 Bullet and Major League and Action Fighter's analog set (their own controls: flippers, trackballs, two sticks a
-player, a bat, an analog wheel), the FD1089 sets and the 8751 ones.
+player, a bat, an analog wheel), the FD1089 sets and the 8751 ones. System 18: the VDP's picture (Alien Storm, Clutch Hitter, D. D. Crew, Desert
+Breaker, Hammer Away), then Laser Ghost and Where's Wally (their own controls).
 
 `tools/mamerom.py` writes a set's `roms.txt` from its `ROM_START` block in MAME's driver; `tools/mame_dump.lua`
 writes the DIP switches MAME runs with (game.cfg's `dsw1`, `dsw2`).
@@ -77,7 +88,7 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
    the tile, sprite and palette RAM at set frames (the CPU, the mapper and the interrupts), then the pictures (the
    renderer). A picture that differs alone cannot say which side is wrong.
 2. **Sound**, checked against MAME's WAV output.
-3. **Translation**: explore, then the block check against the interpreter. All twenty-two games done.
+3. **Translation**: explore, then the block check against the interpreter. All twenty-four games done.
 4. **A window and controls**, then the launcher, then the AmigaOS build.
 
 ## Where it stands
@@ -111,7 +122,8 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   picture and the sound are most of it now.
 - An instruction that reads the open bus (Cotton's) needs the PC, which translated code does not keep: game.cfg's
   `interpret` leaves such instructions to the interpreter (`build/headless --log-open-bus` finds them).
-- **Translation (all twenty-two).** Each game explored with made-up play until a round found nothing new, then
+- **Translation (all twenty-four).** Each game explored with made-up play until a round found nothing new (and with
+  its attract mode, System 18's), then
   checked block by block against the interpreter over 8,000 frames of play:
 
   | Set | Entries | Left to the interpreter (8,000 frames) | Blocks checked, all the same |
@@ -138,6 +150,8 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   | afightera | 197 | 0 | 33.1 million |
   | alexkidd | 231 | 0 | 55.1 million |
   | quartet2a | 389 | 0 | 51.3 million |
+  | shdancer | 1216 | 0 | 54.2 million |
+  | bloxeedd | 447 | 0 | 7.2 million |
 
   Golden Axe moves one of its program's regions now and then, and runs in the interpreter while it is moved: hence
   its count. Cotton has three instructions that read the open bus (its `interpret` line); no other game has any.

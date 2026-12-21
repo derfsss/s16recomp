@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only AND BSD-3-Clause
-// The mapper and the boards follow MAME's 315_5195.cpp, segas16b.cpp, segas16a.cpp (Aaron Giles) and i8255.cpp
-// (Curt Coder), BSD-3-Clause: see machine.h.
+// The mapper and the boards follow MAME's 315_5195.cpp, segas16b.cpp, segas16a.cpp, segas18.cpp, 315_5296.cpp
+// (Aaron Giles) and i8255.cpp (Curt Coder), BSD-3-Clause: see machine.h.
 #include "machine.h"
 
 #include "../cpu/state.h"
@@ -20,6 +20,9 @@ static constexpr double kMainPerLine = 10000000.0 * 400 / kPixelClock;
 static constexpr double kSoundPerLine = 5000000.0 * 400 / kPixelClock;
 static constexpr int kLines = 262, kVblankLine = 224, kLatchLine = 261;
 static constexpr uint64_t kSound16A = 4000000;
+// System 18: the Z80 at 8 MHz, the screen 57.23 frames a second (MAME's, measured on a board), 262 lines
+static constexpr double kFrames18 = 57.23;
+static constexpr uint64_t kSound18 = 8000000;
 
 Machine::Machine(const Roms &roms, RomBoard board)
     : workRam(0x4000), tileRam(0x10000), textRam(0x1000), spriteRam(0x800), paletteRam(0x1000),
@@ -36,6 +39,14 @@ Machine::Machine(const Roms &roms, RomBoard board)
             sound.Set7751(roms.upd7751, roms.upd7751data); // (the YM2151 at 0.43 then)
         }
         video.system16a = true;
+    }
+    if (Is18()) {
+        m_mainPerLine = 10000000.0 / kFrames18 / kLines;
+        m_soundPerLine = static_cast<double>(kSound18) / kFrames18 / kLines;
+        sound.Set18();
+        sound.opnIrq = [this](bool on) { soundCpu.SetInterruptLine(on); };
+        video.tileBankSize = 0x400;
+        video.lineByLine = true;
     }
     // (another set of the game than the one translated, game.cfg's other_set: the translated code leaves the instructions
     // that set has changed to the interpreter, tools/recomp.py --other-programs)
@@ -58,6 +69,8 @@ bool Machine::ParseRomBoard(const std::string &name, RomBoard &board) {
     else if (name == "171-5521") board = RomBoard::Board5521;
     else if (name == "171-5704") board = RomBoard::Board5704;
     else if (name == "system16a") board = RomBoard::System16A;
+    else if (name == "171-shadow") board = RomBoard::System18Shadow;
+    else if (name == "171-5874") board = RomBoard::System18_5874;
     else return false;
     return true;
 }
@@ -77,6 +90,19 @@ void Machine::Reset() {
         m_nmiLine = !(m_ppi.pc & 0x80);
         video.displayEnable = false;
         video.flip = false;
+    }
+    if (Is18()) {
+        // (the 315-5296 as it resets: its ports inputs, each output's callback given 0, its CNT pins low)
+        m_io5296 = Io5296{};
+        for (unsigned port = 0; port < 8; port++) {
+            Io5296Out(port, 0);
+        }
+        video.displayEnable = false;
+        m_vdpEnable = false;
+        m_vdpMixing = 0;
+        m_soundPbf = false;
+        m_soundBank18 = 0;
+        vdp.Reset();
     }
     Remap();
     cpu.Reset(true);
@@ -140,6 +166,19 @@ void Machine::Place(const uint8_t *regs, std::vector<Region> &regions) {
             regions.push_back(r);
         };
         const bool small = m_board == RomBoard::Board5358Small, big = m_board == RomBoard::Board5521 || m_board == RomBoard::Board5704;
+        if (Is18() && index < 3) {
+            // (MAME's segas18_state::memory_mapper: the ROMs in 512 KB halves; the VDP's 16 bytes)
+            const bool shadow = m_board == RomBoard::System18Shadow;
+            if (index == 0) {
+                place(Kind::Rom, 0, 0x80000, 0xF80000, nullptr, 0x00000);
+            } else if (index == 1) {
+                if (shadow) place(Kind::Vdp, 0, 0x10, 0xFFFFF0, nullptr, 0);
+                else place(Kind::Rom, 0, 0x80000, 0xF80000, nullptr, 0x80000);
+            } else if (!shadow) {
+                place(Kind::Vdp, 0, 0x10, 0xFFFFF0, nullptr, 0);
+            }
+            continue;
+        }
         switch (index) {
         case 0:
             if (big) place(Kind::Rom, 0, 0x40000, 0xFC0000, nullptr, 0x00000);
@@ -289,7 +328,7 @@ uint16_t Machine::OpenBus() {
     }
     openBusAt.insert(cpu.instruction); // (right when the interpreter is reading: game.cfg's interpret)
     const Region *r = Find(address);
-    if (!r || r->kind == Kind::Io || r->kind == Kind::TileBank) {
+    if (!r || r->kind == Kind::Io || r->kind == Kind::TileBank || r->kind == Kind::Vdp) {
         return 0xFFFF;
     }
     return ReadWord(address);
@@ -307,6 +346,14 @@ void Machine::MapperWrite(uint32_t offset, uint8_t value) {
         break;
     case 0x03: // to the sound CPU, with its interrupt
         m_toSound = value;
+        if (Is18()) {
+            // (System 18: /PBF, the Z80's NMI)
+            if (!m_soundPbf && !m_checking) {
+                soundCpu.Nmi();
+            }
+            m_soundPbf = true;
+            break;
+        }
         m_soundIrq = true;
         soundCpu.SetInterruptLine(true);
         break;
@@ -391,8 +438,9 @@ uint16_t Machine::ReadWord(uint32_t address) {
         return static_cast<uint16_t>((m_roms.maincpu[rom] << 8) | m_roms.maincpu[rom + 1]);
     }
     case Kind::Ram: return static_cast<uint16_t>((r->ram[at] << 8) | r->ram[at + 1]);
-    case Kind::Io: return Is16A() ? Io16ARead(at / 2) : IoRead(at / 2);
+    case Kind::Io: return Is16A() ? Io16ARead(at / 2) : Is18() ? Io18Read(at / 2) : IoRead(at / 2);
     case Kind::TileBank: break;
+    case Kind::Vdp: return vdp.Read(at / 2, m_line >= kVblankLine);
     }
     return 0xFFFF;
 }
@@ -416,10 +464,13 @@ void Machine::WriteWord(uint32_t address, uint16_t value, bool high, bool low) {
             case Kind::Io:
                 if (Is16A()) {
                     Io16AWrite(at / 2, value, low);
+                } else if (Is18()) {
+                    Io18Write(at / 2, value, low);
                 } else {
                     IoWrite(at / 2, value);
                 }
                 return;
+            case Kind::Vdp: vdp.Write(at / 2, value, high, low); return;
             case Kind::TileBank:
                 // (MAME's rom_5704_bank_w: the low byte sets the bank of tiles 0-0FFF or 1000-1FFF)
                 if (low) {
@@ -453,14 +504,21 @@ void Machine::Write16(uint32_t address, uint16_t value) {
 
 // (its reads are the inputs, the DIP switches and the 8255's ports, never what was written)
 bool Machine::ReadsBackWrites(uint32_t address) {
-    if (!Is16A()) {
+    if (!Is16A() && !Is18()) {
         return true;
     }
     const Region *r = Find(address & 0xFFFFFF);
-    return !r || r->kind != Kind::Io;
+    return !r || (r->kind != Kind::Io && r->kind != Kind::Vdp);
 }
 
 void Machine::BeginCheck() {
+    if (Is18()) {
+        m_checkSaved18 = {m_io5296, m_toSound, m_soundPbf, m_vdpMixing, m_vdpEnable, video.displayEnable, video.flip, {}};
+        std::copy(std::begin(video.tileBank), std::end(video.tileBank), m_checkSaved18.tileBank);
+        vdp.BeginTrial();
+        m_checking = true;
+        return;
+    }
     if (!Is16A()) {
         return;
     }
@@ -472,25 +530,44 @@ void Machine::CheckWrite(uint32_t address, unsigned size, uint32_t value) {
     if (!m_checking) {
         return;
     }
-    auto word = [&](uint32_t at, uint16_t data, bool low) {
+    auto word = [&](uint32_t at, uint16_t data, bool high, bool low) {
         const Region *r = Find(at & 0xFFFFFF);
-        if (r && r->kind == Kind::Io) {
-            Io16AWrite((at & 0x3FFF) / 2, data, low);
+        if (r && r->kind == Kind::Vdp) {
+            vdp.Write(((at & ~r->mirror) - r->start) / 2, data, high, low);
+        } else if (r && r->kind == Kind::Io) {
+            if (Is18()) {
+                Io18Write((at & 0x3FFF) / 2, data, low);
+            } else {
+                Io16AWrite((at & 0x3FFF) / 2, data, low);
+            }
         }
     };
     if (size == 0) {
         const bool low = address & 1;
-        word(address & ~1u, static_cast<uint16_t>(low ? (value & 0xFF) : (value & 0xFF) << 8), low);
+        word(address & ~1u, static_cast<uint16_t>(low ? (value & 0xFF) : (value & 0xFF) << 8), !low, low);
     } else if (size == 1) {
-        word(address, static_cast<uint16_t>(value), true);
+        word(address, static_cast<uint16_t>(value), true, true);
     } else {
-        word(address, static_cast<uint16_t>(value >> 16), true);
-        word(address + 2, static_cast<uint16_t>(value), true);
+        word(address, static_cast<uint16_t>(value >> 16), true, true);
+        word(address + 2, static_cast<uint16_t>(value), true, true);
     }
 }
 
 void Machine::EndCheck() {
     if (!m_checking) {
+        return;
+    }
+    if (Is18()) {
+        m_io5296 = m_checkSaved18.io;
+        m_toSound = m_checkSaved18.toSound;
+        m_soundPbf = m_checkSaved18.pbf;
+        m_vdpMixing = m_checkSaved18.vdpMixing;
+        m_vdpEnable = m_checkSaved18.vdpEnable;
+        video.displayEnable = m_checkSaved18.displayEnable;
+        video.flip = m_checkSaved18.flip;
+        std::copy(std::begin(m_checkSaved18.tileBank), std::end(m_checkSaved18.tileBank), video.tileBank);
+        vdp.EndTrial();
+        m_checking = false;
         return;
     }
     m_ppi = m_checkSaved.ppi;
@@ -520,6 +597,89 @@ void Machine::Io16AWrite(uint32_t offset, uint16_t value, bool low) {
     offset &= 0x3FFF / 2;
     if ((offset & (0x3000 / 2)) == 0 && low) {
         PpiWrite(offset & 3, static_cast<uint8_t>(value));
+    }
+}
+
+// --- System 18's I/O and its 315-5296 ---
+
+uint16_t Machine::Io18Read(uint32_t offset) {
+    offset &= 0x1FFF;
+    switch (offset & (0x3000 / 2)) {
+    case 0x0000 / 2:
+    case 0x1000 / 2: {
+        // (the chip drives the low byte; the high byte is the bus's)
+        const unsigned reg = offset & 0x3F;
+        uint8_t value = 0xFF;
+        if (reg < 8) {
+            if (m_io5296.dir & (1u << reg)) {
+                value = m_io5296.latch[reg];
+            } else {
+                const uint8_t inputs[8] = {player1, player2, 0xFF, 0xFF, service, dsw1, dsw2, 0xFF};
+                value = inputs[reg];
+            }
+        } else if (reg < 12) {
+            value = static_cast<uint8_t>("SEGA"[reg - 8]);
+        } else if (reg == 0x0C || reg == 0x0E) {
+            value = m_io5296.cnt;
+        } else if (reg == 0x0D || reg == 0x0F) {
+            value = m_io5296.dir;
+        }
+        return static_cast<uint16_t>((OpenBus() & 0xFF00) | value);
+    }
+    case 0x2000 / 2: return (offset & 1) ? dsw1 : service;
+    }
+    return OpenBus();
+}
+
+void Machine::Io18Write(uint32_t offset, uint16_t value, bool low) {
+    offset &= 0x1FFF;
+    if (!low) {
+        return;
+    }
+    switch (offset & (0x3000 / 2)) {
+    case 0x0000 / 2:
+    case 0x1000 / 2: Io5296Write(offset & 0x3F, static_cast<uint8_t>(value)); break;
+    case 0x2000 / 2: m_vdpMixing = static_cast<uint8_t>(value); break; // (the video control latch: the VDP's mixing)
+    }
+}
+
+void Machine::Io5296Write(unsigned reg, uint8_t value) {
+    if (reg < 8) {
+        if (m_io5296.dir & (1u << reg)) {
+            Io5296Out(reg, value);
+        }
+        m_io5296.latch[reg] = value;
+    } else if (reg == 0x0E) {
+        // CNT0-2: CNT1 the display on, CNT2 the VDP's picture on
+        m_io5296.cnt = value;
+        video.displayEnable = value & 0x02;
+        const bool vdp = value & 0x04;
+        if (vdp && !m_vdpEnable && !m_checking) {
+            fprintf(stderr, "frame %llu: the VDP's picture on (not drawn yet)\n", static_cast<unsigned long long>(frame));
+        }
+        m_vdpEnable = vdp;
+    } else if (reg == 0x0F) {
+        // (a port that changes direction: its output, or 0 as it becomes an input)
+        for (unsigned port = 0; port < 8; port++) {
+            if ((m_io5296.dir ^ value) & (1u << port)) {
+                Io5296Out(port, (value & (1u << port)) ? m_io5296.latch[port] : 0);
+            }
+        }
+        m_io5296.dir = value;
+    }
+}
+
+// What the ports' outputs do (MAME's misc_outputs_w and rom_5874_bank_w)
+void Machine::Io5296Out(unsigned port, uint8_t value) {
+    if (port == 3) {
+        // D6 low grey (MAME draws nothing of it), D5 the screen flipped, D3-D2 the coin lockouts, D1-D0 the counters
+        video.flip = value & 0x20;
+    } else if (port == 7) {
+        // the tile banks: 0-3 four from the low nibble's, 4-7 from the high nibble's
+        for (unsigned i = 0; i < 4; i++) {
+            video.tileBank[i] = static_cast<uint8_t>((value & 0x0F) * 4 + i);
+            video.tileBank[4 + i] = static_cast<uint8_t>(((value >> 4) & 0x0F) * 4 + i);
+        }
     }
 }
 
@@ -654,6 +814,20 @@ void Machine::PpiAck() {
 // --- the Z80's side (MAME's sound_map and sound_portmap) ---
 
 uint8_t Machine::Read(uint16_t address) {
+    if (Is18()) {
+        // (MAME's System 18 sound_map: the ROM to 9FFF, its 8 KB bank at A000, the RF5C68 at C000, the RAM at E000)
+        if (address < 0xA000) {
+            return m_roms.soundcpu[address % m_roms.soundcpu.size()];
+        }
+        if (address < 0xC000) {
+            const size_t at = static_cast<size_t>(m_soundBank18) * 0x2000 + (address - 0xA000);
+            return at < m_roms.soundcpu.size() ? m_roms.soundcpu[at] : 0xFF;
+        }
+        if (address < 0xE000) {
+            return sound.ReadPcm(address - 0xC000, soundCpu.cycles);
+        }
+        return m_soundRam[address & 0x1FFF];
+    }
     if (Is16A()) {
         // (MAME's System 16A sound_map: the ROM, the latch at E800, the RAM at F800)
         if (address < 0x8000) {
@@ -690,12 +864,30 @@ uint8_t Machine::Read(uint16_t address) {
 }
 
 void Machine::Write(uint16_t address, uint8_t value) {
+    if (Is18()) {
+        if (address >= 0xE000) {
+            m_soundRam[address & 0x1FFF] = value;
+        } else if (address >= 0xC000) {
+            sound.WritePcm(address - 0xC000, value, soundCpu.cycles);
+        }
+        return;
+    }
     if (address >= 0xF800) {
         m_soundRam[address & 0x7FF] = value;
     }
 }
 
 uint8_t Machine::In(uint16_t port) {
+    if (Is18()) {
+        // (the YM3438s at 80 and 90, the latch from the 68000 at C0: its read lets /PBF go)
+        switch (port & 0xF0) {
+        case 0x80: return sound.ReadOpn(0, port & 3, soundCpu.cycles);
+        case 0x90: return sound.ReadOpn(1, port & 3, soundCpu.cycles);
+        case 0xC0:
+        case 0xD0: m_soundPbf = false; return m_toSound;
+        }
+        return 0xFF;
+    }
     if (Is16A()) {
         // (the YM2151 at 00, the latch at C0; the uPD7751's port at 80 is write only)
         switch (port & 0xC0) {
@@ -716,6 +908,17 @@ uint8_t Machine::In(uint16_t port) {
 }
 
 void Machine::Out(uint16_t port, uint8_t value) {
+    if (Is18()) {
+        switch (port & 0xF0) {
+        case 0x80: sound.WriteOpn(0, port & 3, value, soundCpu.cycles); break;
+        case 0x90: sound.WriteOpn(1, port & 3, value, soundCpu.cycles); break;
+        case 0xA0:
+        case 0xB0: m_soundBank18 = value; break;
+        case 0xC0:
+        case 0xD0: m_fromSound = value; break; // (to the 68000: the mapper's register 3)
+        }
+        return;
+    }
     if (Is16A()) {
         if ((port & 0xC0) == 0x00) {
             sound.WriteYm(port & 1, value, soundCpu.cycles);
@@ -756,6 +959,7 @@ void Machine::Out(uint16_t port, uint8_t value) {
 
 void Machine::RunFrame(const std::function<void()> &atVblank) {
     for (int line = 0; line < kLines; line++) {
+        m_line = line;
         if (line == kVblankLine) {
             // (drawn every frame: the sprite chip writes back to its RAM as it draws)
             Video::Ram ram{tileRam.data(), textRam.data(), spriteRam.data(), paletteRam.data()};
@@ -815,6 +1019,14 @@ void Machine::Serialize(cps2recomp::Archive &ar) {
     if (Is16A()) {
         ar.Pod(m_ppi);
         ar.Pod(m_nmiLine);
+    }
+    if (Is18()) {
+        ar.Pod(m_io5296);
+        ar.Pod(m_vdpMixing);
+        ar.Pod(m_vdpEnable);
+        ar.Pod(m_soundPbf);
+        ar.Pod(m_soundBank18);
+        vdp.Serialize(ar);
     }
     if (!ar.Saving() && ar.Ok()) {
         Remap();

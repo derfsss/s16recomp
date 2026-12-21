@@ -127,7 +127,7 @@ void Video::DrawLayer(const Ram &ram, int which, bool opaque, const uint8_t (&ma
             const unsigned page = (effpages >> (4 * quarter)) & 0xF;
             const uint16_t data = Word(ram.tile, page * 64 * 32 + ((vy & 255) / 8) * 64 + (vx & 511) / 8);
             unsigned code = data & 0x1FFF;
-            code = tileBank[code / 0x1000] * 0x1000 + code % 0x1000;
+            code = tileBank[(code / tileBankSize) & 7] * tileBankSize + code % tileBankSize;
             const uint8_t *row = TileRow(code, vy & 7);
             const uint16_t colour = static_cast<uint16_t>(((data >> 6) & 0x7F) * 8);
             const uint8_t m = opaque ? 0 : mark[data >> 15];
@@ -156,7 +156,7 @@ void Video::DrawText(const Ram &ram, const uint8_t (&mark)[2]) {
         uint8_t *priority = m_priority[y];
         for (int column = 24; column < 64; column++) {
             const uint16_t data = Word(ram.text, (y / 8) * 64 + column);
-            const uint8_t *row = TileRow(tileBank[0] * 0x1000 + (data & 0x1FF), y & 7);
+            const uint8_t *row = TileRow(tileBank[0] * tileBankSize + (data & 0x1FF), y & 7);
             const uint16_t colour = static_cast<uint16_t>(((data >> 9) & 7) * 8);
             const uint8_t m = mark[data >> 15];
             const int x0 = (column - 24) * 8;
@@ -243,7 +243,11 @@ void Video::DrawSprites(const Ram &ram) {
                     break; // (the last pixel of a group of four is 15: the end of the line)
                 }
             }
-            writeBack(7, at);
+            // (System 18's screen is drawn a line at a time, as its VDP's timer has MAME do it: each line's drawing
+            // starts the place again, so what is left there is the last line's, or the start)
+            if (!lineByLine || y == kHeight - 1) {
+                writeBack(7, at);
+            }
         }
     }
 }

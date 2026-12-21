@@ -1,0 +1,10 @@
+# bloxeedd: from MAME's ROM_START( bloxeedd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   020000   2d634453  bootleg_epr-12911.a6
+maincpu    000001   odd    020000   e6d2e9cc  bootleg_epr-12910.a5
+tiles      000000   whole  010000   e024aa33  opr-12884.b1
+tiles      010000   whole  010000   8041b814  opr-12885.b2
+tiles      020000   whole  010000   de32285e  opr-12886.b3
+sprites    000000   even   010000   90d31a8c  opr-12891.a11
+sprites    000001   odd    010000   f0c0f49d  opr-12887.b11
+soundcpu   000000   whole  020000   6f2fc63c  epr-12888.a4

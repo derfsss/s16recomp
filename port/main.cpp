@@ -687,7 +687,9 @@ int Run(Game &g) {
             // The players' controls, by their bindings; a gamepad's left stick moves its player too
             uint8_t players[2] = {0xFF, 0xFF};
             uint8_t service = 0xFF;
-            static const uint8_t kBits[kPlayActions] = {0x20, 0x10, 0x80, 0x40, 0x02, 0x04, 0x01, 0x08, 0, 0};
+            static const uint8_t kBits16[kPlayActions] = {0x20, 0x10, 0x80, 0x40, 0x02, 0x04, 0x01, 0x08, 0, 0};
+            static const uint8_t kBits18[kPlayActions] = {0x20, 0x10, 0x80, 0x40, 0x01, 0x02, 0x04, 0x08, 0, 0};
+            const uint8_t *kBits = machine.PlayerButtonsInOrder() ? kBits18 : kBits16;
             for (int p = 0; p < 2; p++) {
                 bool held[kPlayActions] = {};
                 for (int a = 0; a < kPlayActions; a++) {

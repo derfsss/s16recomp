@@ -1,0 +1,17 @@
+# shdancer: from MAME's ROM_START( shdancer ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   040000   3d5b3fa9  epr-12774b.a6
+maincpu    000001   odd    040000   2596004e  epr-12773b.a5
+tiles      000000   whole  040000   9bdabe3d  mpr-12712.b1
+tiles      040000   whole  040000   852d2b1c  mpr-12713.b2
+tiles      080000   whole  040000   448226ce  mpr-12714.b3
+sprites    000001   odd    040000   d6888534  mpr-12719.b11
+sprites    000000   even   040000   ff344945  mpr-12726.a11
+sprites    080001   odd    040000   ba2efc0c  mpr-12718.b10
+sprites    080000   even   040000   268a0c17  mpr-12725.a10
+sprites    100001   odd    040000   c81cc4f8  mpr-12717.b9
+sprites    100000   even   040000   0f4903dc  mpr-12724.a9
+sprites    180001   odd    040000   a870e629  epr-12716.b8
+sprites    180000   even   040000   c606cf90  epr-12723.a8
+soundcpu   000000   whole  020000   d1c020cc  epr-12987.a4
+soundcpu   080000   whole  040000   07051a52  mpr-12715.b4

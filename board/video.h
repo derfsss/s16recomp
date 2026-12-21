@@ -37,9 +37,13 @@ public:
     bool displayEnable = true; // (the I/O's bit 5)
     bool flip = false;         // (not drawn flipped yet)
     bool system16a = false;
+    bool lineByLine = false; // (System 18's: the sprites' scratch words as a screen drawn a line at a time leaves them)
     bool rowScroll = false, columnScroll = false; // (System 16A's: the 8255's PC1 and PC2, low)
     uint8_t spriteBank[16];    // the ROM board's: which ROM bank each of the sprites' 16 bank numbers takes
-    uint8_t tileBank[2] = {0, 1};
+    // The tile banks: which bank of tileBankSize tiles each of the eight parts of the tiles' codes takes (System 16B's
+    // two, of 0x1000 tiles; System 18's eight, of 0x400). The text layer's tiles are in bank 0's.
+    uint8_t tileBank[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+    unsigned tileBankSize = 0x1000;
     // Save states (cpu/state.h): the latched registers and the banks; the rest is made again each frame
     template <typename Ar> void Serialize(Ar &ar) {
         ar.Pod(displayEnable);

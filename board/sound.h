@@ -2,7 +2,7 @@
 // s16recomp: System 16B's sound chips on the Z80's side: a YM2151 (ymfm's, at 4 MHz) and a uPD7759 (at 640 kHz),
 // timed in the Z80's clocks (5 MHz; System 16A's 4 MHz, SetZ80Clock) and mixed to one 44.1 kHz channel as MAME's driver mixes them without its
 // netlist (the YM2151 at 0.43, the uPD7759 at 0.48). System 16A's uPD7751 (an 8048 playing samples through an 8-bit
-// DAC, at 0.4) is there when Set7751 gives it its ROMs.
+// DAC, at 0.4) is there when Set7751 gives it its ROMs. System 18's (Set18): two YM3438s and an RF5C68 in their place.
 #pragma once
 
 #include "upd7759.h"
@@ -39,6 +39,16 @@ public:
     void Set7751(const std::vector<uint8_t> &program, const std::vector<uint8_t> &samples);
     // The Z80's port 80 to it (MAME's upd7751_command_w: D7-D5 the command, D4-D1 a sample ROM's /CS, D0 A14)
     void Command7751(uint8_t value, uint64_t now);
+    // System 18's sound in place of System 16's: two YM3438s (ymfm's, at 8 MHz, the Z80's clock), each at 0.4, and an
+    // RF5C68 (at 10 MHz) at 1.0, as MAME's segas18.cpp routes them. The Z80's ports to the YM3438s (offset 0-3), its
+    // window at C000-DFFF on the RF5C68 (registers below D000, its RAM's bank above)
+    void Set18();
+    uint8_t ReadOpn(unsigned chip, unsigned offset, uint64_t now);
+    void WriteOpn(unsigned chip, unsigned offset, uint8_t value, uint64_t now);
+    uint8_t ReadPcm(uint16_t offset, uint64_t now);
+    void WritePcm(uint16_t offset, uint8_t value, uint64_t now);
+    // The first YM3438's /IRQ (the Z80's INT): called as it changes
+    std::function<void(bool)> opnIrq;
     // The uPD7759's control (MAME's upd7759_control_w: D7 /MD, D6 /RESET) and data port, and its /BUSY
     void UpdControl(uint8_t value, uint64_t now);
     void UpdWrite(uint8_t value, uint64_t now);
@@ -54,6 +64,7 @@ public:
     void Serialize(cps2recomp::Archive &ar);
 
 private:
+    void RunTo18(uint64_t at);
     struct Chips;
     std::unique_ptr<Chips> m;
 };

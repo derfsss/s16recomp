@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only AND BSD-3-Clause
 // s16recomp: the System 16B board around its CPUs: the 315-5195 memory mapper, the RAM, the I/O, the sound latch
 // and the Z80's side, and a frame's timing. Also System 16A's: its memory fixed, and an 8255 between the 68000, the
-// Z80 and the video.
+// Z80 and the video. And System 18's: the mapper again, its 315-5296 I/O chip, its ROM boards, and its sound (two
+// YM3438s and an RF5C68) on a Z80 at 8 MHz.
 //
-// The mapper and the boards follow MAME's 315_5195.cpp, segas16b.cpp, segas16a.cpp and i8255.cpp
-// (copyright-holders: Aaron Giles; Curt Coder for i8255.cpp; license: BSD-3-Clause; the notice is in
+// The mapper and the boards follow MAME's 315_5195.cpp, segas16b.cpp, segas16a.cpp, segas18.cpp, 315_5296.cpp and
+// i8255.cpp (copyright-holders: Aaron Giles; Curt Coder for i8255.cpp; license: BSD-3-Clause; the notice is in
 // THIRD_PARTY_NOTICES.md).
 #pragma once
 
@@ -12,6 +13,7 @@
 #include "../cpu/z80.h"
 #include "roms.h"
 #include "sound.h"
+#include "vdp.h"
 #include "video.h"
 
 #include <cstdint>
@@ -30,9 +32,11 @@ using cps2recomp::Z80Bus;
 class Machine : public M68KBus, public Z80Bus {
 public:
     // The ROM boards (MAME's segas16b_rom_board): where the program's ROMs go, what the mapper's region 2 is, the
-    // sprite and sample banks. System16A: the System 16A board, with no mapper.
-    enum class RomBoard { Board5358Small, Board5358, Board5521, Board5704, System16A };
-    // From game.cfg's rom_board (171-5358-small, 171-5358, 171-5521, 171-5704, system16a); false if unknown
+    // sprite and sample banks. System16A: the System 16A board, with no mapper. System 18's ROM boards (MAME's
+    // segas18_rom_board): Shadow Dancer's, and the 171-5874.
+    enum class RomBoard { Board5358Small, Board5358, Board5521, Board5704, System16A, System18Shadow, System18_5874 };
+    // From game.cfg's rom_board (171-5358-small, 171-5358, 171-5521, 171-5704, system16a, 171-shadow, 171-5874);
+    // false if unknown
     static bool ParseRomBoard(const std::string &name, RomBoard &board);
 
     Machine(const Roms &roms, RomBoard board);
@@ -49,12 +53,17 @@ public:
     // The last frame's picture (Video::kWidth * kHeight, 0x00RRGGBB)
     std::vector<uint32_t> picture;
 
-    // Inputs, active low: SERVICE (coins, test, service, starts), the two players; the DIP switches
+    // Inputs, active low: SERVICE (coins, test, service, starts), the two players; the DIP switches. A player's byte
+    // as the board has it: System 16's buttons 1-3 at 02, 04, 01, System 18's at 01, 02, 04 (the stick's the same).
+    bool PlayerButtonsInOrder() const {
+        return Is18();
+    }
     uint8_t service = 0xFF, player1 = 0xFF, player2 = 0xFF, dsw1 = 0xFF, dsw2 = 0xFF;
 
     M68K cpu;
     Z80 soundCpu;
     Video video;
+    Vdp vdp; // (System 18's)
     Sound sound; // (its `audio` fills as frames run: take the samples from it)
     uint64_t frame = 0;
     bool logMapper = false;
@@ -90,7 +99,7 @@ public:
     void Out(uint16_t port, uint8_t value) override;
 
 private:
-    enum class Kind : uint8_t { Rom, Ram, Io, TileBank };
+    enum class Kind : uint8_t { Rom, Ram, Io, TileBank, Vdp };
     // Where a mapper region is, as MAME's compute_region has it: addresses whose bits outside `mirror` fall in
     // start..end. A ROM region reads up to `romEnd`, from `romOffset`, and takes (ignores) writes over its whole range.
     struct Region {
@@ -121,6 +130,25 @@ private:
     bool Is16A() const {
         return m_board == RomBoard::System16A;
     }
+    bool Is18() const {
+        return m_board == RomBoard::System18Shadow || m_board == RomBoard::System18_5874;
+    }
+    // System 18's I/O (MAME's misc_io_r/w) and its 315-5296: eight ports (A-C the players, D the screen's flip and the
+    // coin counters, E SERVICE, F and G the DIP switches, H the tile banks), their directions, and its CNT pins (CNT1
+    // the display on, CNT2 the VDP's picture on)
+    uint16_t Io18Read(uint32_t offset);
+    void Io18Write(uint32_t offset, uint16_t value, bool low);
+    void Io5296Write(unsigned reg, uint8_t value);
+    void Io5296Out(unsigned port, uint8_t value);
+    struct Io5296 {
+        uint8_t dir = 0, latch[8] = {}, cnt = 0;
+    } m_io5296;
+    uint8_t m_vdpMixing = 0;
+    bool m_vdpEnable = false;
+    int m_line = 0; // (the frame's line being run)
+    // (the sound latch's /PBF: the Z80's NMI, as it goes low)
+    bool m_soundPbf = false;
+    uint8_t m_soundBank18 = 0;
     // System 16A's I/O (MAME's standard_io_r/w there) and its 8255 (MAME's i8255_device, as port A an output): port A the
     // sound latch, B the video's controls, C (PC7 its /OBF, the Z80's NMI) the scroll modes and the sound
     uint16_t Io16ARead(uint32_t offset);
@@ -148,6 +176,14 @@ private:
         uint8_t toSound;
         bool displayEnable, flip, rowScroll, columnScroll;
     } m_checkSaved{};
+    struct CheckSaved18 {
+        Io5296 io;
+        uint8_t toSound;
+        bool pbf;
+        uint8_t vdpMixing;
+        bool vdpEnable, displayEnable, flip;
+        uint8_t tileBank[8];
+    } m_checkSaved18{};
     bool m_checking = false;
     // A frame's clocks a line: the 68000's, the Z80's (by the board)
     double m_mainPerLine, m_soundPerLine;
@@ -162,7 +198,7 @@ private:
     bool m_soundIrq = false;
     unsigned m_irqFromMapper = 0;
     bool m_vblankIrq = false;
-    uint8_t m_soundRam[0x800] = {};
+    uint8_t m_soundRam[0x2000] = {}; // (System 16's 2 KB, System 18's 8 KB)
     uint32_t m_soundBank = 0x10000;
     double m_mainCycles = 0, m_soundCycles = 0;
 };

@@ -47,20 +47,25 @@ which s16recomp's launcher does not use: it has no updates, covers or online pla
 ## ymfm
 
 `third_party/ymfm*` is [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles (BSD-3-Clause, the licence
-below; copyright (c) 2021, Aaron Giles), as cps2recomp keeps it: its OPM (YM2151) sources, unchanged.
+below; copyright (c) 2021, Aaron Giles), unchanged: the OPM (YM2151) sources as cps2recomp keeps them, and the OPN
+(YM3438) sources with the SSG and ADPCM ones they need, from the same version (upstream's commit ecae2f5).
 
 ## MAME
 
 These follow the logic of MAME files under the BSD-3-Clause licence below:
 
 - `board/video.*` and `board/machine.*`: `src/mame/sega/segaic16.cpp`, `sega16sp.cpp`, `segas16b_v.cpp`,
-  `segas16b.cpp`, `segas16a.cpp`, `315_5195.cpp` (copyright-holders Aaron Giles); `src/emu/video/resnet.cpp`
-  (Couriersud); `src/devices/machine/i8255.cpp` (Curt Coder).
+  `segas16b.cpp`, `segas16a.cpp`, `segas18.cpp`, `segas18_v.cpp`, `315_5195.cpp`, `315_5296.cpp`
+  (copyright-holders Aaron Giles); `src/emu/video/resnet.cpp` (Couriersud); `src/devices/machine/i8255.cpp`
+  (Curt Coder).
+- `board/vdp.*`: `src/devices/video/315_5313.cpp` (copyright-holders David Haywood).
+- `board/rf5c68.*`: `src/devices/sound/rf5c68.cpp` (copyright-holders Olivier Galibert, Aaron Giles).
 - `cpu/mcs48.*`: `src/devices/cpu/mcs48/mcs48.cpp` (copyright-holders Dan Boris, Mirko Buffoni, Aaron Giles,
   Couriersud).
 - `board/sound.*`, System 16A's uPD7751 and its 8243: `src/mame/sega/segas16a.cpp` and
   `src/devices/machine/i8243.cpp` (copyright-holders Aaron Giles); the 8-bit DAC's range as
-  `src/devices/sound/dac.cpp` has it (Aaron Giles).
+  `src/devices/sound/dac.cpp` has it (Aaron Giles). System 18's two YM3438s and RF5C68 as `src/mame/sega/segas18.cpp`
+  has them.
 - `board/upd7759.*`, a port: `src/devices/sound/upd7759.cpp` (copyright-holders Juergen Buchmueller, Mike Balfour,
   Howie Cohen, Olivier Galibert, Aaron Giles).
 

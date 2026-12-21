@@ -13,10 +13,10 @@ PYTHON ?= python3
 BUILD ?= build
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -Wno-unused-parameter
 
-BOARD := board/video.cpp board/roms.cpp
-BOARD_H := board/video.h board/roms.h
+BOARD := board/video.cpp board/roms.cpp board/vdp.cpp
+BOARD_H := board/video.h board/roms.h board/vdp.h
 CPU := cpu/m68k.cpp cpu/z80.cpp cpu/mcs48.cpp
-SOUND := board/sound.cpp board/upd7759.cpp third_party/ymfm_opm.cpp
+SOUND := board/sound.cpp board/upd7759.cpp board/rf5c68.cpp third_party/ymfm_opm.cpp third_party/ymfm_opn.cpp third_party/ymfm_ssg.cpp third_party/ymfm_adpcm.cpp
 RUNTIME := runtime/recomp.cpp
 RUNTIME_H := runtime/native.h runtime/lift.h
 
@@ -38,7 +38,7 @@ $(BUILD)/archive/%.o: recomp-common/lzma/%.c
 	$(CC) $(CFLAGS) $(ARCHIVE_DEFS) -c -o $@ $<
 
 MACHINE := board/machine.cpp $(BOARD) $(CPU) $(SOUND) $(RUNTIME)
-MACHINE_H := board/machine.h board/sound.h board/upd7759.h cpu/m68k.h $(BOARD_H) $(RUNTIME_H) $(ARCHIVE)
+MACHINE_H := board/machine.h board/sound.h board/upd7759.h board/rf5c68.h cpu/m68k.h $(BOARD_H) $(RUNTIME_H) $(ARCHIVE)
 
 all: build/render build/headless
 

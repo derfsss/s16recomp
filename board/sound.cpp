@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only AND BSD-3-Clause
 // After cps2recomp's machine/cps1_sound.cpp (Tommy McLeroy, GPL-3.0-only), its YM2151 timing; the uPD7759 in place
 // of the OKI. System 16A's uPD7751 and its 8243 port expander are wired as MAME's segas16a.cpp and i8243.cpp have them
-// (Aaron Giles), BSD-3-Clause: see THIRD_PARTY_NOTICES.md.
+// (Aaron Giles), BSD-3-Clause: see THIRD_PARTY_NOTICES.md. System 18's chips as its segas18.cpp has them.
 #include "sound.h"
 
 #include "../cpu/mcs48.h"
 #include "../cpu/state.h"
 #include "../third_party/ymfm_opm.h"
+#include "../third_party/ymfm_opn.h"
+#include "rf5c68.h"
 
 #include <algorithm>
 #include <iterator>
@@ -25,6 +27,11 @@ constexpr int32_t kUpdShare = 48;
 // The uPD7751 at 6 MHz, a machine cycle every 15 of its clocks; its DAC's share of the mix
 constexpr uint64_t k7751Clock = 6000000;
 constexpr int32_t k7751Share = 40;
+// System 18: the YM3438s at the Z80's 8 MHz, a sample every 144 of its clocks; the RF5C68 at 10 MHz, a sample every
+// 384 of its clocks, 307.2 of the Z80's (kept in fifths); their shares of the mix
+constexpr uint64_t kOpnSample = 144;
+constexpr uint64_t kPcmSample5 = 1536;
+constexpr int32_t kOpnShare = 40, kPcmShare = 100;
 
 // System 16A's uPD7751: its pins (MAME's upd7751_* handlers) and the 8243 on its P2 and PROG
 struct N7751 : s16::Mcs48Bus {
@@ -80,12 +87,48 @@ struct N7751 : s16::Mcs48Bus {
 };
 } // namespace
 
+// A YM3438 with its timers, in the Z80's clocks (the same as its own)
+struct Opn : ymfm::ymfm_interface {
+    Opn() : chip(*this) {}
+    ymfm::ym3438 chip;
+    uint64_t timerAt[2] = {kNever, kNever};
+    const uint64_t *now = nullptr;
+    std::function<void(bool)> irq;
+    int64_t sum = 0;
+    int32_t last = 0;
+    void ymfm_set_timer(uint32_t tnum, int32_t duration) override {
+        timerAt[tnum] = duration < 0 ? kNever : *now + static_cast<uint64_t>(duration);
+    }
+    void ymfm_update_irq(bool asserted) override {
+        if (irq) {
+            irq(asserted);
+        }
+    }
+    void Expire(uint32_t which) {
+        m_engine->engine_timer_expired(which);
+    }
+    uint64_t NextTimer() const {
+        return std::min(timerAt[0], timerAt[1]);
+    }
+};
+
 struct Sound::Chips : public ymfm::ymfm_interface {
     Chips() : ym(*this) {}
     ymfm::ym2151 ym;
     Upd7759 upd;
 
     std::unique_ptr<N7751> n7751;
+    // System 18's
+    bool s18 = false;
+    Opn opn[2];
+    Rf5c68 pcm;
+    uint64_t opnAt = kNever, pcmAt5 = kNever; // (fifths of the Z80's clocks)
+    int32_t opnCount = 0, pcmCount = 0;
+    int64_t pcmSum = 0;
+    int32_t pcmLast = 0;
+    uint64_t PcmAt() const {
+        return pcmAt5 == kNever ? kNever : (pcmAt5 + 4) / 5;
+    }
     uint64_t n7751At16 = kNever, n7751Cycle16 = 0; // (sixteenths of the Z80's clocks)
     int32_t ymShare = 43;
     uint64_t z80Clock = kZ80Clock, ymSample = 64 * kZ80Clock / kYmClock;
@@ -151,10 +194,24 @@ void Sound::SetZ80Clock(uint64_t hz) {
 
 void Sound::Reset() {
     m->ym.reset();
+    if (m->s18) {
+        for (Opn &o : m->opn) {
+            o.chip.reset();
+            o.timerAt[0] = o.timerAt[1] = kNever;
+            o.sum = 0;
+            o.last = 0;
+        }
+        m->pcm.Reset();
+        m->opnAt = kOpnSample;
+        m->pcmAt5 = kPcmSample5;
+        m->opnCount = m->pcmCount = 0;
+        m->pcmSum = 0;
+        m->pcmLast = 0;
+    }
     m->upd.Reset();
     m->now = 0;
     m->timerAt[0] = m->timerAt[1] = kNever;
-    m->ymAt = m->ymSample;
+    m->ymAt = m->s18 ? kNever : m->ymSample; // (System 18 has no YM2151)
     m->updAt16 = kNever;
     m->outCount = 0;
     m->ymSum = 0;
@@ -182,6 +239,46 @@ void Sound::Set7751(const std::vector<uint8_t> &program, const std::vector<uint8
     m->n7751->samples = samples;
     m->ymShare = 43;
     Reset();
+}
+
+void Sound::Set18() {
+    m->s18 = true;
+    m->z80Clock = 8000000;
+    for (Opn &o : m->opn) {
+        o.now = &m->now;
+    }
+    m->opn[0].irq = [this](bool on) {
+        if (opnIrq) {
+            opnIrq(on);
+        }
+    };
+    Reset();
+}
+
+uint8_t Sound::ReadOpn(unsigned chip, unsigned offset, uint64_t now) {
+    RunTo(now);
+    m->now = now;
+    return m->opn[chip & 1].chip.read(offset & 3);
+}
+
+void Sound::WriteOpn(unsigned chip, unsigned offset, uint8_t value, uint64_t now) {
+    RunTo(now);
+    m->now = now;
+    m->opn[chip & 1].chip.write(offset & 3, value);
+}
+
+uint8_t Sound::ReadPcm(uint16_t offset, uint64_t now) {
+    // (MAME's map: the registers write only, read as the bus left high; the RAM from D000)
+    return (offset & 0x1000) ? m->pcm.ReadRam(offset) : 0xFF;
+}
+
+void Sound::WritePcm(uint16_t offset, uint8_t value, uint64_t now) {
+    RunTo(now);
+    if (offset & 0x1000) {
+        m->pcm.WriteRam(offset, value);
+    } else if ((offset & 0x0F) <= 8) {
+        m->pcm.WriteRegister(offset & 0x0F, value);
+    }
 }
 
 void Sound::Command7751(uint8_t value, uint64_t now) {
@@ -237,6 +334,9 @@ bool Sound::UpdNotBusy(uint64_t now) {
 }
 
 uint64_t Sound::NextEvent() const {
+    if (m->s18) {
+        return std::min({m->opn[0].NextTimer(), m->opn[1].NextTimer(), m->opnAt, m->PcmAt(), m->OutAt()});
+    }
     return std::min({m->timerAt[0], m->timerAt[1], m->ymAt, m->UpdAt(), m->OutAt(), m->N7751At()});
 }
 
@@ -246,6 +346,10 @@ void Sound::RunTo(uint64_t now) {
         const uint64_t at = NextEvent();
         if (at > now) {
             break;
+        }
+        if (c.s18) {
+            RunTo18(at);
+            continue;
         }
         if (c.timerAt[0] == at || c.timerAt[1] == at) {
             c.now = at; // (the chip restarts the timer from here)
@@ -287,6 +391,50 @@ void Sound::RunTo(uint64_t now) {
     }
 }
 
+// System 18's event at `at`
+void Sound::RunTo18(uint64_t at) {
+    Chips &c = *m;
+    for (Opn &o : c.opn) {
+        for (uint32_t which = 0; which < 2; which++) {
+            if (o.timerAt[which] == at) {
+                c.now = at; // (the chip restarts the timer from here)
+                o.timerAt[which] = kNever;
+                o.Expire(which);
+                return;
+            }
+        }
+    }
+    if (c.opnAt == at) {
+        for (Opn &o : c.opn) {
+            ymfm::ym3438::output_data out;
+            o.chip.generate(&out);
+            o.last = out.data[0] + out.data[1];
+            o.sum += o.last;
+        }
+        c.opnCount++;
+        c.opnAt += kOpnSample;
+    } else if (c.PcmAt() == at) {
+        int32_t left, right;
+        c.pcm.Generate(left, right);
+        c.pcmLast = left + right;
+        c.pcmSum += c.pcmLast;
+        c.pcmCount++;
+        c.pcmAt5 += kPcmSample5;
+    } else {
+        // the output: each chip's samples since the last averaged
+        int64_t mix = 0;
+        for (Opn &o : c.opn) {
+            mix += (c.opnCount ? o.sum / c.opnCount : o.last) * kOpnShare;
+            o.sum = 0;
+        }
+        mix += (c.pcmCount ? c.pcmSum / c.pcmCount : c.pcmLast) * kPcmShare;
+        c.opnCount = c.pcmCount = 0;
+        c.pcmSum = 0;
+        audio.push_back(static_cast<int16_t>(std::clamp<int64_t>(mix / 100, -32768, 32767)));
+        c.outCount++;
+    }
+}
+
 // The YM2151 as ymfm keeps it, the uPD7759, and the timing (as cps2recomp's Cps1Sound::Serialize)
 void Sound::Serialize(cps2recomp::Archive &ar) {
     ar.Mark(0x53313653); // "S16S"
@@ -309,6 +457,30 @@ void Sound::Serialize(cps2recomp::Archive &ar) {
     ar.Pod(m->ymSum);
     ar.Pod(m->ymCount);
     ar.Pod(m->ymLast);
+    if (m->s18) {
+        for (Opn &o : m->opn) {
+            std::vector<uint8_t> state;
+            if (ar.Saving()) {
+                ymfm::ymfm_saved_state saved(state, true);
+                o.chip.save_restore(saved);
+            }
+            ar.Vec(state);
+            if (!ar.Saving() && ar.Ok()) {
+                ymfm::ymfm_saved_state saved(state, false);
+                o.chip.save_restore(saved);
+            }
+            ar.Pod(o.timerAt);
+            ar.Pod(o.sum);
+            ar.Pod(o.last);
+        }
+        m->pcm.Serialize(ar);
+        ar.Pod(m->opnAt);
+        ar.Pod(m->pcmAt5);
+        ar.Pod(m->opnCount);
+        ar.Pod(m->pcmCount);
+        ar.Pod(m->pcmSum);
+        ar.Pod(m->pcmLast);
+    }
     if (N7751 *n = m->n7751.get()) {
         n->cpu.Serialize(ar);
         ar.Pod(n->romAddress);
