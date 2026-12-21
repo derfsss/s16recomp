@@ -36,9 +36,10 @@ emu.register_frame_done(function()
   if frame == 1 then
     -- (the DIP switches MAME ran with: its defaults, for game.cfg's dsw1 and dsw2)
     local f = io.open(out .. "/dsw.txt", "w")
-    for _, tag in ipairs({ "DSW1", "DSW2" }) do
-      local port = manager.machine.ioport.ports[":" .. tag]
-      if port then f:write(string.format("%s = %02X\n", string.lower(tag), port:read() & 0xFF)) end
+    -- (System 18's are COINAGE and DSW)
+    for _, pair in ipairs({ { "DSW1", "dsw1" }, { "DSW2", "dsw2" }, { "COINAGE", "dsw1" }, { "DSW", "dsw2" } }) do
+      local port = manager.machine.ioport.ports[":" .. pair[1]]
+      if port then f:write(string.format("%s = %02X\n", pair[2], port:read() & 0xFF)) end
     end
     f:close()
   end
@@ -53,6 +54,22 @@ emu.register_frame_done(function()
         -- (read_u8 follows the share's own byte order, the 68000's: big-endian words)
         for i = 0, s.size - 1 do f:write(string.char(s:read_u8(i))) end
         f:close()
+      end
+    end
+    -- (System 18's VDP: its registers and memories, as big-endian words)
+    local vdp = manager.machine.devices[":gen_vdp"]
+    if vdp then
+      for _, pair in ipairs({ { "0/m_vram", "vdpvram" }, { "0/m_cram", "vdpcram" }, { "0/m_vsram", "vdpvsram" }, { "0/m_regs", "vdpregs" } }) do
+        local id = vdp.items[pair[1]]
+        if id then
+          local item = emu.item(id)
+          local f = io.open(string.format("%s/%s_%06d.bin", out, pair[2], frame), "wb")
+          for i = 0, item.count - 1 do
+            local v = item:read(i)
+            f:write(string.char((v >> 8) & 0xFF, v & 0xFF))
+          end
+          f:close()
+        end
       end
     end
     manager.machine.video:snapshot()

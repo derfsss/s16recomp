@@ -1,0 +1,19 @@
+# astorm3d: from MAME's ROM_START( astorm3d ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   040000   2a0dbff5  bootleg_epr-13165.a6
+maincpu    000001   odd    040000   f981a183  bootleg_epr-13164.a5
+tiles      000000   whole  040000   df5d0a61  epr-13073.bin
+tiles      040000   whole  040000   787afab8  epr-13074.bin
+tiles      080000   whole  040000   4e01b477  epr-13075.bin
+sprites    000001   odd    040000   a782b704  mpr-13082.bin
+sprites    000000   even   040000   2a4227f0  mpr-13089.bin
+sprites    080001   odd    040000   eb510228  mpr-13081.bin
+sprites    080000   even   040000   3b6b4c55  mpr-13088.bin
+sprites    100001   odd    040000   e668eefb  mpr-13080.bin
+sprites    100000   even   040000   2293427d  mpr-13087.bin
+sprites    180001   odd    040000   de9221ed  epr-13079.bin
+sprites    180000   even   040000   8c9a71c4  epr-13086.bin
+soundcpu   000000   whole  020000   5df3af20  epr-13083.bin
+soundcpu   080000   whole  040000   94e6c76e  epr-13076.bin
+soundcpu   100000   whole  040000   e2ec0d8d  epr-13077.bin
+soundcpu   180000   whole  040000   15684dc5  epr-13078.bin

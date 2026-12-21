@@ -169,6 +169,8 @@ int main(int argc, char **argv) {
     // Made-up play: a coin and a start about every ten seconds, the controls changed every few frames
     std::mt19937 random(static_cast<uint32_t>(autoSeed));
     uint8_t heldP1 = 0xFF, heldP2 = 0xFF;
+    unsigned coin1 = 0x01, coin2 = 0x02; // (game.cfg's coin_bits: where a game moves coin 1)
+    sscanf(roms.Config("coin_bits", "01 02").c_str(), "%x %x", &coin1, &coin2);
     auto madeUp = [&](uint64_t n) {
         if (n < 200) {
             return;
@@ -176,7 +178,7 @@ int main(int argc, char **argv) {
         const uint64_t t = n % 600;
         machine.service = 0xFF;
         if (t < 4) {
-            machine.service &= ~0x01; // (coin 1)
+            machine.service &= static_cast<uint8_t>(~coin1); // (coin 1)
         } else if (t >= 30 && t < 34) {
             machine.service &= ~0x10; // (start 1)
         } else if (t >= 60 && t < 64 && (random() & 1)) {
@@ -236,6 +238,28 @@ int main(int argc, char **argv) {
             for (const auto &share : shares) {
                 snprintf(name, sizeof name, "/%s_%06llu.bin", share.first, static_cast<unsigned long long>(n));
                 Save(folder + name, *share.second);
+            }
+            if (machine.HasVdp()) {
+                // (System 18's VDP: as tools/mame_dump.lua writes MAME's)
+                auto words = [](const uint16_t *from, size_t count) {
+                    std::vector<uint8_t> bytes;
+                    for (size_t i = 0; i < count; i++) {
+                        bytes.push_back(static_cast<uint8_t>(from[i] >> 8));
+                        bytes.push_back(static_cast<uint8_t>(from[i]));
+                    }
+                    return bytes;
+                };
+                uint16_t regs[0x20];
+                for (int i = 0; i < 0x20; i++) {
+                    regs[i] = machine.vdp.m_regs[i];
+                }
+                const std::pair<const char *, std::vector<uint8_t>> vdp[] = {
+                    {"vdpvram", words(machine.vdp.m_vram, 0x8000)}, {"vdpcram", words(machine.vdp.m_cram, 0x40)},
+                    {"vdpvsram", words(machine.vdp.m_vsram, 0x40)}, {"vdpregs", words(regs, 0x20)}};
+                for (const auto &share : vdp) {
+                    snprintf(name, sizeof name, "/%s_%06llu.bin", share.first, static_cast<unsigned long long>(n));
+                    Save(folder + name, share.second);
+                }
             }
             snprintf(name, sizeof name, "/frame_%06llu.ppm", static_cast<unsigned long long>(n));
             FILE *f = fopen((folder + name).c_str(), "wb");

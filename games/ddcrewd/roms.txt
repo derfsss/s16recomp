@@ -1,0 +1,21 @@
+# ddcrewd: from MAME's ROM_START( ddcrewd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   040000   22a6c8e3  bootleg_epr-14160.a4
+maincpu    000001   odd    040000   d9eaba00  bootleg_epr-14161.a6
+maincpu    080000   even   040000   06c31531  mpr-14139.a5
+maincpu    080001   odd    040000   080a494b  mpr-14141.a7
+tiles      000000   whole  040000   2228cd88  epr-14127.c1
+tiles      040000   whole  040000   edba8e10  epr-14128.c2
+tiles      080000   whole  040000   e8ecc305  epr-14129.c3
+sprites    000001   odd    080000   4fda6a4b  mpr-14134.c10
+sprites    000000   even   080000   3cbf1f2a  mpr-14142.a10
+sprites    200001   odd    080000   e9c74876  mpr-14135.c11
+sprites    200000   even   080000   59022c31  mpr-14143.a11
+sprites    400001   odd    080000   720d9858  mpr-14136.c12
+sprites    400000   even   080000   7775fdd4  mpr-14144.a12
+sprites    600001   odd    080000   846c4265  epr-14137.c13
+sprites    600000   even   080000   0e76c797  epr-14145.a13
+soundcpu   000000   whole  020000   cff96665  epr-14133.c7
+soundcpu   080000   whole  080000   1fae0220  mpr-14132.c6
+soundcpu   100000   whole  080000   be5a7d0b  mpr-14131.c5
+soundcpu   180000   whole  080000   948f34a1  epr-14130.c4

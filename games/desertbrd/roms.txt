@@ -1,0 +1,21 @@
+# desertbrd: from MAME's ROM_START( desertbrd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   080000   af74af1c  bootleg_epr-14802.a4
+maincpu    000001   odd    080000   c883404b  bootleg_epr-14902.a6
+maincpu    100000   even   080000   dc9d7af3  epr-14793.a5
+maincpu    100001   odd    080000   7e5bf7d9  epr-14795.a7
+tiles      000000   whole  100000   c4f7d7aa  mpr-14781.c1
+tiles      100000   whole  100000   ccc98d05  mpr-14782.c2
+tiles      200000   whole  100000   ef202bec  mpr-14783.c3
+sprites    000001   odd    100000   b5b05536  mpr-14788.c10
+sprites    000000   even   100000   c033220a  mpr-14796.a10
+sprites    200001   odd    100000   0f9bcb97  mpr-14789.c11
+sprites    200000   even   100000   4c301cc9  mpr-14797.a11
+sprites    400001   odd    100000   6a07ac27  mpr-14790.c12
+sprites    400000   even   100000   50634625  mpr-14798.a12
+sprites    600001   odd    100000   a4ae352b  mpr-14791.c13
+sprites    600000   even   100000   aeb7b025  mpr-14799.a13
+soundcpu   000000   whole  040000   cc6feec7  epr-14787.c7
+soundcpu   080000   whole  080000   cc8349f2  mpr-14786.c6
+soundcpu   100000   whole  080000   7babba13  mpr-14785.c5
+soundcpu   180000   whole  080000   073878e4  mpr-14784.c4

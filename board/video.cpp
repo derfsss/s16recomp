@@ -89,6 +89,10 @@ void Video::Latch(const uint8_t *text) {
 }
 
 uint32_t Video::Colour(const Ram &ram, unsigned pen) const {
+    if (pen >= 0x1000) {
+        // (System 18's VDP; a shadow over it, past the end of MAME's palette, is taken as its plain colour)
+        return vdpColours[pen & 0x3F];
+    }
     const uint16_t value = Word(ram.palette, pen & 0x7FF);
     // sBGR BBBB GGGG RRRR: each colour's low bit is with the others at the top
     const unsigned r = ((value >> 12) & 1) | ((value << 1) & 0x1E);
@@ -265,11 +269,38 @@ void Video::Draw(const Ram &ram, uint32_t *rgb) {
     // the background opaque; again to mark where its pixels are; the foreground; the text (each with a mark for
     // either category of tile: MAME's two passes a layer)
     DrawLayer(ram, 1, true, {0, 0});
+    DrawVdp(0);
     DrawLayer(ram, 1, false, {0x01, 0x02});
+    DrawVdp(1);
     DrawLayer(ram, 0, false, {0x02, 0x04});
+    DrawVdp(2);
     DrawText(ram, {0x04, 0x08});
+    DrawVdp(3);
     DrawSprites(ram);
     Mix(ram, rgb);
+}
+
+// System 18's VDP over the layers drawn so far, on the lines whose video control latch puts it at `layer` (MAME's
+// draw_vdp): its pixels that are not the background, with a colour that is not a palette's first, as pens from 0x1000,
+// marking the latch's priority
+void Video::DrawVdp(unsigned layer) {
+    if (!vdpLines) {
+        return;
+    }
+    for (int y = 0; y < kHeight; y++) {
+        const uint8_t mixing = vdpMixing[y];
+        if (mixing == 0xFF || ((mixing >> 1) & 3) != layer) {
+            continue;
+        }
+        const uint8_t mark = (mixing & 1) ? static_cast<uint8_t>(1u << layer) : 0;
+        for (int x = 0; x < kWidth; x++) {
+            const uint16_t raw = vdpLines[y][x];
+            if ((raw & 0x100) && (raw & 0xF)) {
+                m_pen[y][x] = static_cast<uint16_t>(0x1000 + (raw & 0x3F));
+                m_priority[y][x] |= mark;
+            }
+        }
+    }
 }
 
 // The sprites over the layers, by their priority against the layers' marks

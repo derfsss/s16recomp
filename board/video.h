@@ -44,12 +44,22 @@ public:
     // two, of 0x1000 tiles; System 18's eight, of 0x400). The text layer's tiles are in bank 0's.
     uint8_t tileBank[8] = {0, 1, 2, 3, 4, 5, 6, 7};
     unsigned tileBankSize = 0x1000;
+    // System 18's VDP: its lines as it drew them (0x100 and the colour, 0-63), the video control latch for each line
+    // (0xFF: the VDP's picture off then), and its 64 colours (0x00RRGGBB). Null on the other boards.
+    const uint16_t (*vdpLines)[kWidth] = nullptr;
+    const uint8_t *vdpMixing = nullptr;
+    const uint32_t *vdpColours = nullptr;
     // Save states (cpu/state.h): the latched registers and the banks; the rest is made again each frame
     template <typename Ar> void Serialize(Ar &ar) {
         ar.Pod(displayEnable);
         ar.Pod(flip);
         ar.Pod(spriteBank);
-        ar.Pod(tileBank);
+        // (System 16's two banks, or System 18's eight)
+        if (tileBankSize == 0x1000) {
+            ar.Pod(*reinterpret_cast<uint8_t(*)[2]>(tileBank));
+        } else {
+            ar.Pod(tileBank);
+        }
         ar.Pod(m_latchedPages);
         ar.Pod(m_latchedY);
         ar.Pod(m_latchedX);
@@ -68,6 +78,7 @@ private:
     void DrawText16A(const Ram &ram, const uint8_t (&mark)[2]);
     void DrawSprites16A(const Ram &ram);
     void Mix(const Ram &ram, uint32_t *rgb);
+    void DrawVdp(unsigned layer);
     const uint8_t *TileRow(unsigned code, unsigned y) const {
         return &m_tilePixels[((code % m_tileCount) * 8 + y) * 8];
     }

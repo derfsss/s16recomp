@@ -28,6 +28,11 @@
 | `quartet2a` | Quartet 2 (unprotected) | System 16A, uPD7751 | pictures and video RAM the same; one stack word differs at 1200 |
 | `shdancer` | Shadow Dancer (World) | System 18, Shadow Dancer's | everything the same |
 | `bloxeedd` | Bloxeed (Japan) | System 18, 171-5874 | everything the same |
+| `astorm3d` | Alien Storm (World, 3 Players) | System 18, 171-5874 | pictures and video RAM the same; a few stack words differ |
+| `cltchitrd` | Clutch Hitter (US) | System 18, 171-5987 | everything the same but a few stack words at 2400 |
+| `ddcrewd` | D. D. Crew (World, 3 Players) | System 18, 171-5987 | everything the same |
+| `desertbrd` | Desert Breaker (World) | System 18, 171-5987 | pictures and video RAM the same; a few stack words differ |
+| `hamaway` | Hammer Away (Japan, prototype) | System 18, 837-7525 | pictures and video RAM the same; a few stack words differ |
 
 The `*d` sets hold the program as the board's FD1094 deciphers it, so the plain board runs them; MAME files them
 under "bootleg". Riot City's set has one program ROM marked as a bad dump in MAME; it runs as MAME runs it.
@@ -43,19 +48,25 @@ board's work RAM as NVRAM: compare with runs of MAME started without its `nv` fo
 
 System 18 keeps the mapper and 16B's tiles and sprites, with eight tile banks of 0x400 tiles set by a 315-5296 I/O
 chip (which also has the players, the DIP switches and the display's switch). Its Z80 runs at 8 MHz with two YM3438s
-(ymfm's) and an RF5C68 sampler; the sound latch is its NMI. A Mega Drive VDP (315-5313) sits on the bus: Shadow Dancer
-and Bloxeed only write and read its RAM, which s16recomp keeps; the other games draw with it, which s16recomp does not
-do yet. MAME draws System 18's screen a line at a time (the VDP's timer), which shows in the sprite chip's scratch words;
-s16recomp leaves them as that does. Sound against MAME over 60 seconds of attract mode: the envelopes correlate 0.999
-(Shadow Dancer) and 1.000 (Bloxeed). The work RAM is NVRAM here too.
+(ymfm's) and an RF5C68 sampler; the sound latch is its NMI. A Mega Drive VDP (315-5313) sits on the bus, and most
+of the games put its picture among the tiles: it draws a line as the line begins, and the board's video control latch
+says which layer it goes over. MAME draws System 18's screen a line at a time (the VDP's timer), which shows in the
+sprite chip's scratch words; s16recomp leaves them as that does. The 171-5987 and 837-7525 boards bank the tiles (and
+the 171-5987 the sprites) through writes to their ROM. The sound against MAME's over 60 seconds of attract mode: the
+envelopes correlate 1.000 for all but Hammer Away (0.986, where both clip). The work RAM is NVRAM here too.
+
+MAME's machine starts where its screen's vertical blank starts (System 16's too), so the 68000 runs 262 lines to its
+first vertical blank interrupt: s16recomp's System 18 does the same (its System 16 not yet). Without it the 68000 is 38 lines ahead of the Z80
+all along, and Desert Breaker's first voice is lost (its command comes as the Z80 empties its queue). MAME's
+`compressor` setting (on in many `mame.ini` files) changes the loud parts of its sound: compare with `-nocompressor`.
 
 Unclaimed reads (the mapper's unused registers, unknown I/O) give the word on the data bus, the next instruction's,
 as MAME's open bus does: Cotton tests such a bit.
 
 Later: the 171-5797 board (its multiplier and comparator: Golden Axe set 1, Dunk Dream), Time Scanner and SDI and
 Bullet and Major League and Action Fighter's analog set (their own controls: flippers, trackballs, two sticks a
-player, a bat, an analog wheel), the FD1089 sets and the 8751 ones. System 18: the VDP's picture (Alien Storm, Clutch Hitter, D. D. Crew, Desert
-Breaker, Hammer Away), then Laser Ghost and Where's Wally (their own controls).
+player, a bat, an analog wheel), the FD1089 sets and the 8751 ones. System 18: Laser Ghost and Where's Wally (their own controls:
+a light gun, trackballs), Moonwalker (its 8751), the VDP's DMA (none of the games here use it).
 
 `tools/mamerom.py` writes a set's `roms.txt` from its `ROM_START` block in MAME's driver; `tools/mame_dump.lua`
 writes the DIP switches MAME runs with (game.cfg's `dsw1`, `dsw2`).
@@ -88,7 +99,7 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
    the tile, sprite and palette RAM at set frames (the CPU, the mapper and the interrupts), then the pictures (the
    renderer). A picture that differs alone cannot say which side is wrong.
 2. **Sound**, checked against MAME's WAV output.
-3. **Translation**: explore, then the block check against the interpreter. All twenty-four games done.
+3. **Translation**: explore, then the block check against the interpreter. All twenty-nine games done.
 4. **A window and controls**, then the launcher, then the AmigaOS build.
 
 ## Where it stands
@@ -122,7 +133,7 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   picture and the sound are most of it now.
 - An instruction that reads the open bus (Cotton's) needs the PC, which translated code does not keep: game.cfg's
   `interpret` leaves such instructions to the interpreter (`build/headless --log-open-bus` finds them).
-- **Translation (all twenty-four).** Each game explored with made-up play until a round found nothing new (and with
+- **Translation (all twenty-nine).** Each game explored with made-up play until a round found nothing new (and with
   its attract mode, System 18's), then
   checked block by block against the interpreter over 8,000 frames of play:
 
@@ -152,6 +163,11 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   | quartet2a | 389 | 0 | 51.3 million |
   | shdancer | 1216 | 0 | 54.2 million |
   | bloxeedd | 447 | 0 | 7.2 million |
+  | astorm3d | 1546 | 0 | 50.2 million |
+  | cltchitrd | 973 | 0 | 9.7 million |
+  | ddcrewd | 841 | 0 | 37.6 million |
+  | desertbrd | 797 | 0 | 34.4 million |
+  | hamaway | 702 | 0 | 54.9 million |
 
   Golden Axe moves one of its program's regions now and then, and runs in the interpreter while it is moved: hence
   its count. Cotton has three instructions that read the open bus (its `interpret` line); no other game has any.
@@ -162,6 +178,8 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
 - The games read `.zip` and `.7z` sets (recomp-common's archive reader), finding each file by its CRC32: all
   sixteen run the same from MAME's merged zips as from folders.
 - Wrestle War (game.cfg's `rotate = 270`) is shown turned, in a portrait window.
+- game.cfg's `coin_bits` names the SERVICE port's coin bits for players 1 and 2 where a game moves them (Alien Storm
+  takes coin 1 at 0x80).
 - **The first sixteen on AmigaOS 4.** Each game's program, built with its translated code, run on an X5000 from MAME's
   merged zip for about 18 seconds of attract mode and closed through its window. Every one ran translated, drew its
   attract mode and ended cleanly. Average time a frame, where the board's frame is 16.65 ms: Alien Syndrome 6.4,

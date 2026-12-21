@@ -20,8 +20,10 @@ def main():
         Image = None
     for frame in frames:
         line = ['frame %d:' % frame]
-        for share in ('workram', 'tileram', 'textram', 'sprites', 'paletteram'):
+        for share in ('workram', 'tileram', 'textram', 'sprites', 'paletteram', 'vdpregs', 'vdpvram', 'vdpcram', 'vdpvsram'):
             a, b = '%s/%s_%06d.bin' % (ours, share, frame), '%s/%s_%06d.bin' % (ref, share, frame)
+            if share.startswith('vdp') and not (os.path.exists(a) or os.path.exists(b)):
+                continue  # (System 18's VDP only)
             if not (os.path.exists(a) and os.path.exists(b)):
                 line.append('%s missing' % share)
                 continue

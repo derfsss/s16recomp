@@ -1,0 +1,18 @@
+# cltchitrd: from MAME's ROM_START( cltchitrd ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   040000   b15de2c5  bootleg_epr-13794.a4
+maincpu    000001   odd    040000   8fc7e524  bootleg_epr-13795.a6
+maincpu    080000   even   040000   80c8180d  epr-13784.a5
+maincpu    080001   odd    040000   3095dac0  epr-13786.a7
+tiles      000000   whole  080000   3fc600e5  mpr-13773.c1
+tiles      080000   whole  080000   2411a824  mpr-13774.c2
+tiles      100000   whole  080000   cf527bf6  mpr-13775.c3
+sprites    000001   odd    080000   c707f416  mpr-13779.c10
+sprites    000000   even   080000   f05c68c6  mpr-13787.a10
+sprites    200001   odd    080000   a4c341e0  mpr-13780.c11
+sprites    200000   even   080000   0106fea6  mpr-13788.a11
+sprites    400001   odd    080000   f33b13af  mpr-13781.c12
+sprites    400000   even   080000   09ba8835  mpr-13789.a12
+soundcpu   000000   whole  080000   a3d31944  epr-13793.c7
+soundcpu   080000   whole  080000   808f9695  epr-13792.c6
+soundcpu   100000   whole  080000   35c16d80  epr-13791.c5

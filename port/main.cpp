@@ -265,6 +265,7 @@ public:
 
     // -- the picture as shown: turned upright for a monitor on its side --
     int rotate = 0;
+    uint8_t coinBits[2] = {0x01, 0x02}; // (game.cfg's coin_bits: the SERVICE port's coin bits for each player)
     bool Turned() const {
         return rotate == 90 || rotate == 270;
     }
@@ -451,6 +452,13 @@ int Run(Game &g) {
     machine.Reset();
     machine.sound.drq = [&machine] { machine.soundCpu.Nmi(); };
     g.rotate = atoi(g.Config("rotate", "0").c_str());
+    {
+        unsigned p1 = 0x01, p2 = 0x02;
+        if (sscanf(g.Config("coin_bits", "01 02").c_str(), "%x %x", &p1, &p2) == 2) {
+            g.coinBits[0] = static_cast<uint8_t>(p1);
+            g.coinBits[1] = static_cast<uint8_t>(p2);
+        }
+    }
 
     // The title picture (the Tools tab's Make title pictures): unseen, to the frame game.cfg names, then written
     if (opt.makeTitleHere) {
@@ -716,8 +724,8 @@ int Run(Game &g) {
                 for (int a = 0; a < kCoin; a++) {
                     if (held[a]) players[p] &= static_cast<uint8_t>(~kBits[a]);
                 }
-                // (SERVICE: 01 coin 1, 02 coin 2, 10 start 1, 20 start 2)
-                if (held[kCoin]) service &= static_cast<uint8_t>(~(p ? 0x02 : 0x01));
+                // (SERVICE: 01 coin 1 (or game.cfg's coin_bits), 02 coin 2, 10 start 1, 20 start 2)
+                if (held[kCoin]) service &= static_cast<uint8_t>(~g.coinBits[p]);
                 if (held[kStart]) service &= static_cast<uint8_t>(~(p ? 0x20 : 0x10));
             }
             if (keys[SDL_SCANCODE_F2]) {

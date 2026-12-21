@@ -34,7 +34,8 @@ public:
     // The ROM boards (MAME's segas16b_rom_board): where the program's ROMs go, what the mapper's region 2 is, the
     // sprite and sample banks. System16A: the System 16A board, with no mapper. System 18's ROM boards (MAME's
     // segas18_rom_board): Shadow Dancer's, and the 171-5874.
-    enum class RomBoard { Board5358Small, Board5358, Board5521, Board5704, System16A, System18Shadow, System18_5874 };
+    enum class RomBoard { Board5358Small, Board5358, Board5521, Board5704, System16A, System18Shadow, System18_5874, System18_5987,
+                           System18_7525 };
     // From game.cfg's rom_board (171-5358-small, 171-5358, 171-5521, 171-5704, system16a, 171-shadow, 171-5874);
     // false if unknown
     static bool ParseRomBoard(const std::string &name, RomBoard &board);
@@ -56,6 +57,9 @@ public:
     // Inputs, active low: SERVICE (coins, test, service, starts), the two players; the DIP switches. A player's byte
     // as the board has it: System 16's buttons 1-3 at 02, 04, 01, System 18's at 01, 02, 04 (the stick's the same).
     bool PlayerButtonsInOrder() const {
+        return Is18();
+    }
+    bool HasVdp() const {
         return Is18();
     }
     uint8_t service = 0xFF, player1 = 0xFF, player2 = 0xFF, dsw1 = 0xFF, dsw2 = 0xFF;
@@ -106,6 +110,7 @@ private:
         Kind kind;
         uint32_t start, end, mirror, romEnd, romOffset;
         uint8_t *ram;
+        bool bankWrite; // (a ROM region whose writes are the ROM board's tile and sprite banks)
         bool Holds(uint32_t address) const {
             const uint32_t a = address & ~mirror;
             return a >= start && a <= end;
@@ -131,7 +136,8 @@ private:
         return m_board == RomBoard::System16A;
     }
     bool Is18() const {
-        return m_board == RomBoard::System18Shadow || m_board == RomBoard::System18_5874;
+        return m_board == RomBoard::System18Shadow || m_board == RomBoard::System18_5874 ||
+               m_board == RomBoard::System18_5987 || m_board == RomBoard::System18_7525;
     }
     // System 18's I/O (MAME's misc_io_r/w) and its 315-5296: eight ports (A-C the players, D the screen's flip and the
     // coin counters, E SERVICE, F and G the DIP switches, H the tile banks), their directions, and its CNT pins (CNT1
@@ -140,10 +146,16 @@ private:
     void Io18Write(uint32_t offset, uint16_t value, bool low);
     void Io5296Write(unsigned reg, uint8_t value);
     void Io5296Out(unsigned port, uint8_t value);
+    void RomBankWrite(uint32_t offset, uint16_t value);
+    void RunLine(int line);
     struct Io5296 {
         uint8_t dir = 0, latch[8] = {}, cnt = 0;
     } m_io5296;
     uint8_t m_vdpMixing = 0;
+    bool m_startInVblank = false; // (System 18: the first frame begins with the vertical blank's 38 lines)
+    std::vector<uint16_t> m_vdpLines;  // (System 18: the VDP's lines this frame, kHeight of kWidth)
+    uint8_t m_vdpLineMixing[224] = {}; // (and the video control latch as each began, 0xFF the VDP off)
+    uint32_t m_vdpColours[64] = {};
     bool m_vdpEnable = false;
     int m_line = 0; // (the frame's line being run)
     // (the sound latch's /PBF: the Z80's NMI, as it goes low)
@@ -183,6 +195,7 @@ private:
         uint8_t vdpMixing;
         bool vdpEnable, displayEnable, flip;
         uint8_t tileBank[8];
+        uint8_t spriteBank[16];
     } m_checkSaved18{};
     bool m_checking = false;
     // A frame's clocks a line: the 68000's, the Z80's (by the board)

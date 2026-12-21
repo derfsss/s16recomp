@@ -1,0 +1,20 @@
+# hamaway: from MAME's ROM_START( hamaway ) (tools/mamerom.py)
+# region   offset   load   size     crc       name [+offset of each piece after the first]
+maincpu    000000   even   040000   cc0981e1  4.bin
+maincpu    000001   odd    040000   e8599ee6  6.bin
+maincpu    080000   even   040000   fdb247fd  5.bin
+maincpu    080001   odd    040000   63711470  7.bin
+tiles      000000   whole  040000   c55cb5cf  c10.bin
+tiles      040000   whole  040000   33be003f  1.bin
+tiles      080000   whole  040000   37787915  c11.bin
+tiles      0c0000   whole  040000   60ca5c9f  2.bin
+tiles      100000   whole  040000   f12f1cf3  c12.bin
+tiles      140000   whole  040000   520aa7ae  3.bin
+sprites    000001   odd    040000   aa28d7aa  c17.bin
+sprites    000000   even   040000   c4c95161  10.bin
+sprites    080001   odd    040000   0f8fe8bb  c18.bin
+sprites    080000   even   040000   2b5eacbc  11.bin
+sprites    100001   odd    040000   3c616caa  c19.bin
+sprites    100000   even   040000   c7bbd579  12.bin
+soundcpu   000000   whole  040000   913cc18c  c16.bin
+soundcpu   080000   whole  040000   b53694fc  c15.bin

@@ -5,9 +5,9 @@ recompilation: the game's 68000 program is translated into C++ and built into th
 or 8255, tile and sprite video, YM2151 and uPD7759 or uPD7751 sound on a Z80, or System 18's YM3438s and RF5C68) run
 alongside it.
 
-> **Early work.** Twenty-four games run in the interpreter, with sound, nearly all of them the same as MAME frame for
+> **Early work.** Twenty-nine games run in the interpreter, with sound, nearly all of them the same as MAME frame for
 > frame in the tests so far, among them *Shinobi*, *Altered Beast*, *Golden Axe*, *Aurail*, *E-SWAT*, *Tetris*,
-> *Fantasy Zone*, *Alex Kidd: The Lost Stars* and *Shadow Dancer*. All of them also run as translated code on a PC; the System 16B
+> *Fantasy Zone*, *Alex Kidd: The Lost Stars*, *Shadow Dancer*, *Alien Storm* and *D. D. Crew*. All of them also run as translated code on a PC; the System 16B
 > games but *Sonic Boom* have been run on AmigaOS 4 (an X5000 at full speed); a launcher finds the player's sets and
 > starts them. See [docs/PLAN.md](docs/PLAN.md) for the plan and where it stands.
 
@@ -86,5 +86,5 @@ GPL-3.0-only, as cps2recomp. See [LICENSE](LICENSE).
 This project is not affiliated with, endorsed by, or sponsored by Sega. *Shinobi*, *Alien Syndrome*, *Altered
 Beast*, *Golden Axe*, *Wonder Boy III: Monster Lair*, *Aurail*, *Riot City*, *Tetris*, *Cotton*, *Dynamite Dux*,
 *E-SWAT*, *Bay Route*, *Wrestle War*, *MVP*, *Flash Point*, *RyuKyu*, *Sonic Boom*, *Passing Shot*, *Fantasy Zone*,
-*Action Fighter*, *Alex Kidd*, *Quartet*, *Shadow Dancer*, *Bloxeed*, *System 16* and *System 18* are trademarks of
-their owners.
+*Action Fighter*, *Alex Kidd*, *Quartet*, *Shadow Dancer*, *Bloxeed*, *Alien Storm*, *Clutch Hitter*, *D. D. Crew*,
+*Desert Breaker*, *Hammer Away*, *System 16* and *System 18* are trademarks of their owners.
