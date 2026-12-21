@@ -264,8 +264,11 @@ namespace {
         }
     }
 
-    // The bytes of the side run's own writes that cover a read
+    // The bytes of the side run's own writes that cover a read (not where the board reads something else back)
     uint32_t Overlay(M68K &c, uint32_t address, unsigned size, uint32_t value) {
+        if (!c.bus.ReadsBackWrites(address)) {
+            return value;
+        }
         const uint32_t bytes = M68K::kBytes[size];
         for (const Access &w : g_nativeWrites) {
             const uint32_t wBytes = M68K::kBytes[w.size];

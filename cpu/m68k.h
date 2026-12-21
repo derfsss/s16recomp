@@ -35,6 +35,9 @@ struct M68KBus {
     virtual void BeginCheck() {}
     virtual void CheckWrite(uint32_t address, unsigned size, uint32_t value) {}
     virtual void EndCheck() {}
+    // In the block checker: whether a read of this address gives back what the trial last wrote there (memory), or
+    // reads something else (ports whose reads are inputs, as System 16A's 8255)
+    virtual bool ReadsBackWrites(uint32_t address) { return true; }
 };
 
 class M68K;

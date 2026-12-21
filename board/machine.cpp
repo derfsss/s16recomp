@@ -448,6 +448,58 @@ void Machine::Write16(uint32_t address, uint16_t value) {
 
 // --- System 16A's I/O and its 8255 ---
 
+// (its reads are the inputs, the DIP switches and the 8255's ports, never what was written)
+bool Machine::ReadsBackWrites(uint32_t address) {
+    if (!Is16A()) {
+        return true;
+    }
+    const Region *r = Find(address & 0xFFFFFF);
+    return !r || r->kind != Kind::Io;
+}
+
+void Machine::BeginCheck() {
+    if (!Is16A()) {
+        return;
+    }
+    m_checkSaved = {m_ppi, m_nmiLine, m_toSound, video.displayEnable, video.flip, video.rowScroll, video.columnScroll};
+    m_checking = true;
+}
+
+void Machine::CheckWrite(uint32_t address, unsigned size, uint32_t value) {
+    if (!m_checking) {
+        return;
+    }
+    auto word = [&](uint32_t at, uint16_t data, bool low) {
+        const Region *r = Find(at & 0xFFFFFF);
+        if (r && r->kind == Kind::Io) {
+            Io16AWrite((at & 0x3FFF) / 2, data, low);
+        }
+    };
+    if (size == 0) {
+        const bool low = address & 1;
+        word(address & ~1u, static_cast<uint16_t>(low ? (value & 0xFF) : (value & 0xFF) << 8), low);
+    } else if (size == 1) {
+        word(address, static_cast<uint16_t>(value), true);
+    } else {
+        word(address, static_cast<uint16_t>(value >> 16), true);
+        word(address + 2, static_cast<uint16_t>(value), true);
+    }
+}
+
+void Machine::EndCheck() {
+    if (!m_checking) {
+        return;
+    }
+    m_ppi = m_checkSaved.ppi;
+    m_nmiLine = m_checkSaved.nmiLine;
+    m_toSound = m_checkSaved.toSound;
+    video.displayEnable = m_checkSaved.displayEnable;
+    video.flip = m_checkSaved.flip;
+    video.rowScroll = m_checkSaved.rowScroll;
+    video.columnScroll = m_checkSaved.columnScroll;
+    m_checking = false;
+}
+
 uint16_t Machine::Io16ARead(uint32_t offset) {
     offset &= 0x3FFF / 2;
     switch (offset & (0x3000 / 2)) {
@@ -510,7 +562,7 @@ void Machine::PpiOutputs() {
     m_ppi.pc = data;
     // PC7 low holds the Z80's NMI; PC2 low column scroll, PC1 low row scroll
     const bool nmi = !(data & 0x80);
-    if (nmi && !m_nmiLine) {
+    if (nmi && !m_nmiLine && !m_checking) {
         soundCpu.Nmi();
     }
     m_nmiLine = nmi;

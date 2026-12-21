@@ -78,6 +78,10 @@ public:
         return Read16(address);
     }
     void InterruptAck(unsigned level) override;
+    bool ReadsBackWrites(uint32_t address) override;
+    void BeginCheck() override;
+    void CheckWrite(uint32_t address, unsigned size, uint32_t value) override;
+    void EndCheck() override;
 
     // Z80Bus
     uint8_t Read(uint16_t address) override;
@@ -136,6 +140,15 @@ private:
         uint8_t control = 0x9B, out[3] = {}, obf = 1, ibf = 0, inte = 0, inte1 = 0, inte2 = 0, intr = 0, pc = 0xFF;
     } m_ppi;
     bool m_nmiLine = false;
+    // The block checker's trial on System 16A: its 8255 writes are done (the reads that follow depend on them), and
+    // what they change is put back after it; the Z80's NMI is not raised
+    struct CheckSaved {
+        Ppi ppi;
+        bool nmiLine;
+        uint8_t toSound;
+        bool displayEnable, flip, rowScroll, columnScroll;
+    } m_checkSaved{};
+    bool m_checking = false;
     // A frame's clocks a line: the 68000's, the Z80's (by the board)
     double m_mainPerLine, m_soundPerLine;
 
