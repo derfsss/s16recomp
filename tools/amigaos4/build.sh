@@ -24,7 +24,7 @@ if [ "$GAME" = launcher ]; then
         -DCMAKE_TOOLCHAIN_FILE=/src/tools/amigaos4/toolchain.cmake > /dev/null
       ninja -C $B
       ppc-amigaos-strip -o build/amigaos4/s16recomp-launcher.stripped build/amigaos4/s16recomp-launcher
-      chown -R $(id -u):$(id -g) build/amigaos4
+      chown -R $(id -u):$(id -g) $B build/amigaos4/s16recomp-launcher*
     "
     ls -l build/amigaos4/s16recomp-launcher.stripped
     exit 0
@@ -43,6 +43,6 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$SRC:/src" -w /src "$IMAGE" sh -c "
     ZLIB_CFLAGS='-I/SDK/local/clib4/include' ZLIB_LIBS='-L/SDK/local/clib4/lib -lz' \
     SDL_CFLAGS='-I/SDK/local/clib4/include' SDL_LIBS='-L/SDK/local/clib4/lib -lSDL3 -lm' WINDOW_LDFLAGS='$FLAGS'
   ppc-amigaos-strip -o $OUT/s16recomp.stripped $OUT/s16recomp
-  chown -R $(id -u):$(id -g) build/amigaos4
+  chown -R $(id -u):$(id -g) $OUT
 "
 ls -l $OUT/s16recomp.stripped
