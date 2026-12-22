@@ -1062,9 +1062,13 @@ App::App(SDL_Window* window, const std::function<void(const std::string&)>& wait
     feature_cache_.load(cache_folder(folder_) / "features-cache.txt");
     {
 #ifdef LAUNCHER_VERSION
-        const std::string cache_version = LAUNCHER_VERSION;
+        std::string cache_version = LAUNCHER_VERSION;
 #else
-        const std::string cache_version;
+        std::string cache_version;
+#endif
+#ifdef LAUNCHER_GAMES_STAMP
+        // (and the port's table of games: a launcher whose games or their sets changed checks the files again)
+        cache_version += std::string("+") + LAUNCHER_GAMES_STAMP;
 #endif
         rom_cache_.load(cache_folder(folder_) / "rom-cache.txt", cache_version);
     }
