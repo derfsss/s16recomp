@@ -29,6 +29,15 @@ constexpr const char *kPortableFolder = "user";
 // the app is in (the program is in <name>.app/Contents/MacOS or Resources); the AppImage's folder for a program
 // run from one (APPIMAGE, which the AppImage sets: the program itself is in a folder that is gone when it ends).
 inline std::filesystem::path InstallFolder(const std::filesystem::path &program_folder) {
+#ifdef __amigaos4__
+    // (AmigaOS 4: the folder as it is, less a '/' at its end. lexically_normal there takes "Files:" for a root name and
+    // leaves it out: "Files:Games/X" became ":Games/X", the root of whatever volume the program was started from.)
+    std::string name = program_folder.string();
+    if (name.size() > 1 && name.back() == '/' && name[name.size() - 2] != ':' && name[name.size() - 2] != '/') {
+        name.pop_back();
+    }
+    return std::filesystem::path(name);
+#endif
     if (const char *appimage = std::getenv("APPIMAGE"); appimage && *appimage) {
         return std::filesystem::path(appimage).parent_path();
     }

@@ -18,6 +18,7 @@
 #include <windows.h>
 #elif defined(__amigaos4__)
 #include "amiga_process.h"
+#include "folders.h"
 
 #include <cstdlib>
 #else
@@ -29,6 +30,9 @@ extern char** environ;
 #endif
 
 GameProcess::~GameProcess() {
+#ifdef __amigaos4__
+    wait();  // (a thread there goes on after its program has ended, in memory that is no longer its own)
+#endif
     if (waiter_.joinable()) {
         waiter_.detach();
     }
@@ -145,7 +149,19 @@ std::string GameProcess::output_of(const std::filesystem::path& program, const s
 // AmigaOS 4: no posix_spawn in clib4. Each program runs through a shell (amiga_process.c); a game is waited for on a
 // thread of its own, so the launcher goes on drawing meanwhile.
 namespace {
-// "program" "arg" ...: each quoted, a quote or star in one escaped with a star, as the shell reads them
+// The program beside the launcher that runs a game and gives back its code's memory, which AmigaOS does not
+// (amiga_runner.c); empty when it is not there: the game is then started on its own. Found as the launcher starts, in
+// its own process, not in the threads that start games.
+const std::string kRunner = [] {
+    char folder[1024];
+    if (!amiga_program_folder(folder, sizeof folder)) {
+        return std::string();
+    }
+    const std::string runner = recomp::ProgramSubfolder(folder, LAUNCHER_GAME_EXE "-run").string();
+    return amiga_exists(runner.c_str()) ? runner : std::string();
+}();
+
+// "runner" "program" "arg" ...: each quoted, a quote or star in one escaped with a star, as the shell reads them
 std::string amiga_command(const std::filesystem::path& program, const std::vector<std::string>& args) {
     std::string line;
     auto add = [&line](const std::string& text) {
@@ -158,6 +174,9 @@ std::string amiga_command(const std::filesystem::path& program, const std::vecto
         }
         line += "\" ";
     };
+    if (!kRunner.empty()) {
+        add(kRunner);
+    }
     add(program.string());
     for (const std::string& arg : args) {
         add(arg);

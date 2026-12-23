@@ -141,6 +141,14 @@ if(AMIGAOS4)
     target_sources(launcher PRIVATE ${RECOMP_LAUNCHER_DIR}/src/amiga_curl.cpp)
     target_compile_definitions(launcher PRIVATE RECOMP_AMIGA_CURL=1)
     target_link_libraries(launcher PRIVATE curl ssl crypto z pthread)
+    # (<LAUNCHER_GAME_EXE>-run, beside the launcher, which starts the games with it: src/amiga_runner.c. With newlib, so
+    # not with the toolchain file's flags, which are clib4's)
+    set(RECOMP_RUNNER "$<TARGET_FILE_DIR:launcher>/${LAUNCHER_GAME_EXE}-run")
+    add_custom_command(TARGET launcher POST_BUILD
+        COMMAND ${CMAKE_C_COMPILER} -mcrt=newlib -O2 -Wall -Wextra -o "${RECOMP_RUNNER}" "${RECOMP_LAUNCHER_DIR}/src/amiga_runner.c"
+        COMMAND ppc-amigaos-strip "${RECOMP_RUNNER}" # (not the linker's -s: such a program does not start)
+        VERBATIM)
+    set_property(TARGET launcher APPEND PROPERTY LINK_DEPENDS "${RECOMP_LAUNCHER_DIR}/src/amiga_runner.c")
 endif()
 if(ANDROID)
     target_link_libraries(launcher PRIVATE log)

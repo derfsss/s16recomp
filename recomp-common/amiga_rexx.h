@@ -18,10 +18,13 @@ void amiga_rexx_open(const char *name);
 const char *amiga_rexx_name(void);
 // Answers the ARexx messages waiting, each with `fn`
 void amiga_rexx_poll(amiga_rexx_fn fn, void *user);
+// Closes the port before the program ends (which closes it too)
+void amiga_rexx_close(void);
 #else
 static inline void amiga_rexx_open(const char *name) { (void)name; }
 static inline const char *amiga_rexx_name(void) { return ""; }
 static inline void amiga_rexx_poll(amiga_rexx_fn fn, void *user) { (void)fn; (void)user; }
+static inline void amiga_rexx_close(void) {}
 #endif
 
 #ifdef __cplusplus

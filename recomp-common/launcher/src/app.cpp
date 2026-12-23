@@ -205,10 +205,16 @@ std::string kept_file(const std::string& path) {
 #ifdef __amigaos4__
     // (AmigaOS 4: a file in the launcher's folder kept as PROGDIR:<path>, which the launcher and the game beside it
     // both read as their own folder: right wherever the folder is moved to)
-    if (!path.empty()) {
-        const std::filesystem::path inside = std::filesystem::u8path(path).lexically_normal().lexically_relative(base_path().lexically_normal());
-        if (!inside.empty() && !inside.is_absolute() && *inside.begin() != "..") {
-            return "PROGDIR:" + (inside == "." ? std::string() : inside.generic_u8string());
+    // (compared as strings, upper and lower case the same, as there: std::filesystem makes a path to a folder outside
+    // the launcher's, "Work:ROMs", one from it with a '/' for each folder up, and one too many)
+    std::string folder = base_path().u8string();
+    if (!folder.empty() && folder.back() != ':' && folder.back() != '/') {
+        folder += '/';
+    }
+    if (!folder.empty() && SDL_strncasecmp((path + "/").c_str(), folder.c_str(), folder.size()) == 0) {
+        const std::string inside = path.size() > folder.size() ? path.substr(folder.size()) : std::string();
+        if (inside.empty() || inside.front() != '/') {  // (a '/' there is the folder above)
+            return "PROGDIR:" + inside;
         }
     }
     return path;
@@ -1268,6 +1274,12 @@ App::App(SDL_Window* window, const std::function<void(const std::string&)>& wait
         messages_->load();  // (a test's messages: read for pictures too)
     }
 #endif
+}
+
+void App::wait_for_games() {
+    for (auto& one : slots_) {
+        one->game.wait();
+    }
 }
 
 App::~App() {

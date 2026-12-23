@@ -57,12 +57,13 @@ For Juuouki that is 87% of the instructions, and it costs the program about 135 
 
 `launcher/` builds a launcher for all the games (CMake; it is the launcher cps2recomp's ports share). It finds each
 game's ROM set in a folder the player chooses, checks it, and starts the game. Each game's program goes beside it,
-named by its set (`shinobi5`, `goldnaxe3d`...); on AmigaOS 4 in a `games` drawer beside it.
+named by its set (`shinobi5`, `goldnaxe3d`...); on AmigaOS 4 in a `games` drawer beside it. There it starts them with
+`s16recomp-run`, also beside it, which gives back a game's code memory when the game ends.
 
 ```sh
 cmake -S launcher -B build/launcher && cmake --build build/launcher        # build/launcher/s16recomp-launcher
 OS4_IMAGE=... tools/amigaos4/build.sh launcher                              # AmigaOS 4
-tools/amigaos4/assemble.sh       # build/amigaos4/collection: the launcher, games/ with every game built, rom/
+tools/amigaos4/assemble.sh       # build/amigaos4/collection: the launcher, s16recomp-run, games/ with every game built, rom/
 ```
 
 **No game files are included, and none can be committed.** You need your own copy of each game's arcade ROM set,

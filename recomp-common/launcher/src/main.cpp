@@ -665,6 +665,12 @@ int main(int argc, char** argv) {
     ImGui::DestroyContext();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+#ifdef __amigaos4__
+    // (a game still running: the launcher is gone from the screen, its ARexx port's name free for the next one, and
+    // it ends when the game does. Its thread for the game would crash if it went on without it)
+    amiga_rexx_close();
+    app.wait_for_games();
+#endif
     SDL_Quit();
     return 0;
 }

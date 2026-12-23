@@ -17,6 +17,12 @@ public:
     bool start(const std::filesystem::path& program, const std::vector<std::string>& args, const std::filesystem::path& folder, std::string& error,
                const std::filesystem::path& log = {});
     bool running() const { return running_; }
+    // Waits for the game to end, when one was started
+    void wait() {
+        if (waiter_.joinable()) {
+            waiter_.join();
+        }
+    }
     int exit_code() const { return exit_code_; }  // (ended by a signal: minus the signal, e.g. -11 for SIGSEGV)
     // Runs `program args...` and returns its standard output (for --list-features).
     static std::string output_of(const std::filesystem::path& program, const std::vector<std::string>& args);

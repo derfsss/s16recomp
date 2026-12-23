@@ -3,7 +3,8 @@
 # s16recomp for AmigaOS 4 (PowerPC, clib4), cross-compiled in a docker image, as cps2recomp's tools/amigaos4/build.sh.
 #
 #   OS4_IMAGE=IMAGE tools/amigaos4/build.sh [GAME]      (from the repository's top folder, with docker)
-#   OS4_IMAGE=IMAGE tools/amigaos4/build.sh launcher    the launcher of every game in games/: build/amigaos4/s16recomp-launcher
+#   OS4_IMAGE=IMAGE tools/amigaos4/build.sh launcher    the launcher of every game in games/: build/amigaos4/s16recomp-launcher,
+#                                               and s16recomp-run, which it starts the games with
 #
 # With GAME (a set whose translated code `make GAME=<set> port` has made in work/<set>/gen), the program has that
 # game's translated code and is written to build/amigaos4/<set>/s16recomp; without, it has the interpreter alone.
@@ -24,7 +25,7 @@ if [ "$GAME" = launcher ]; then
         -DCMAKE_TOOLCHAIN_FILE=/src/tools/amigaos4/toolchain.cmake > /dev/null
       ninja -C $B
       ppc-amigaos-strip -o build/amigaos4/s16recomp-launcher.stripped build/amigaos4/s16recomp-launcher
-      chown -R $(id -u):$(id -g) $B build/amigaos4/s16recomp-launcher*
+      chown -R $(id -u):$(id -g) $B build/amigaos4/s16recomp-launcher* build/amigaos4/s16recomp-run
     "
     ls -l build/amigaos4/s16recomp-launcher.stripped
     exit 0

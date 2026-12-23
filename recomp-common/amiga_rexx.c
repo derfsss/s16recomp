@@ -24,7 +24,7 @@ static char port_name[40];
 static struct Library *RexxSysBase;
 struct RexxSysIFace *IRexxSys;
 
-static void amiga_rexx_close(void) {
+void amiga_rexx_close(void) {
     if (!port) {
         return;
     }

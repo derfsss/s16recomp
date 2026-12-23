@@ -84,6 +84,8 @@ public:
     // drawn meanwhile: draw_loading_screen); none, for pictures, which wait without drawing
     explicit App(SDL_Window* window, const std::function<void(const std::string&)>& waiting = {});
     ~App();
+    // Waits for the games still running to end (AmigaOS 4, as the launcher closes: game_process.cpp)
+    void wait_for_games();
     // Window events the launcher handles itself (dropped files, a key or button being chosen); false: pass to ImGui.
     bool consume(const SDL_Event& event);
     void frame();
