@@ -198,7 +198,13 @@ New, after MAME's drivers (BSD-3-Clause, notices kept):
   its files kept in user/ beside it. Passing Shot started from its page full screen and muted, upright; a coin,
   start, a direction and a button pressed on the machine's keyboard took it into a match. Wrestle War, run alone,
   took a coin and start into a match too (6.91 ms a frame). Everything closed cleanly.
-  Sonic Boom has run there only as far as the launcher's tick; on Windows it plays.
+- **All twenty-nine on AmigaOS 4** (2026-12-23). The launcher found every set in roms/ beside it. Each game was started
+  from it on an X5000, ran for about 9 seconds, drew its attract mode and closed cleanly. Average time a frame of
+  those not timed before, where the board's frame is 16.65 ms: Action Fighter 6.7, Alex Kidd 6.8, Fantasy Zone 6.1,
+  Quartet 2 6.6, Sonic Boom 6.5, Alien Storm 11.1, Bloxeed 8.6, Clutch Hitter 10.9, D. D. Crew 12.0, Desert Breaker
+  11.6, Hammer Away 11.2, Shadow Dancer 9.6 ms.
+- With two games running at once on AmigaOS 4, one hung in 1 of 2 runs when the other was closed: its audio thread
+  waited in SDL's AHI driver for a request that did not come back. The cause is not known.
 - **Controls.** Two players (keyboard and a gamepad each) and a fourth button (Passing Shot's). Coins, starts and
   both players tried with key presses on Windows (Shinobi, Altered Beast). The fourth button is wired but not yet
   tried in a game.
