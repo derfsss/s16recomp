@@ -14,8 +14,9 @@ The icon, `assets/icon/`, is cps2recomp's (`icon.py` draws it; the same licence)
 ## recomp-common, and the launcher
 
 `recomp-common/` is cps2recomp's copy of [recomp-common](https://github.com/tmcleroy/recomp-common) (the launcher, the
-settings rules and the ROM archive reader; copyright (C) 2026 Tommy McLeroy, GPL-3.0), unchanged, as cps2recomp's
-AmigaOS 4 branch has it (`recomp-common/COMMIT` says which). Its launcher descends from the launcher of
+settings rules and the ROM archive reader; copyright (C) 2026 Tommy McLeroy, GPL-3.0), as cps2recomp's AmigaOS 4
+branch has it (`recomp-common/COMMIT` says which version it started from), with later changes from that branch and
+some of s16recomp's own, in the files that say "Modified for s16recomp". Its launcher descends from the launcher of
 [wiiparty-recomp](https://github.com/arelkair/wiiparty-recomp) by arelkair (GPL-3.0-or-later):
 `launcher/src/ui.cpp`, `ui.h` and `embedded.h` are that project's files nearly unchanged and are marked
 GPL-3.0-or-later; `main.cpp`, parts of `app.cpp`, `game_process.cpp` and `embed_fonts.cmake` follow it.
@@ -41,8 +42,11 @@ None of these is stored in this repository.
 | [stb_image](https://github.com/nothings/stb) | MIT or public domain. Sean Barrett | The launcher's pictures (JPEG) |
 | [zlib](https://zlib.net) | zlib. Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler | Reading a ROM set's `.zip`; the system's |
 
-On AmigaOS 4 the launcher also links the SDK's libcurl and OpenSSL (`recomp-common/launcher/src/amiga_curl.cpp`),
-which s16recomp's launcher does not use: it has no updates, covers or online play.
+On AmigaOS 4 the launcher also has the SDK's libcurl and OpenSSL linked in (`recomp-common/launcher/src/amiga_curl.cpp`),
+to download the covers and logos a player asks for: [curl](https://curl.se), Copyright (c) 1996-2026 Daniel Stenberg
+and many contributors, the curl licence; and [OpenSSL](https://www.openssl.org) 3.5, Copyright (c) 1998-2026 The
+OpenSSL Project Authors, Apache License 2.0. The pictures come from the
+[libretro project's thumbnails](https://github.com/libretro-thumbnails/MAME); none is included.
 
 ## ymfm
 
